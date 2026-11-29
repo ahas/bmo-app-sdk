@@ -9,8 +9,8 @@
 //! alone, and the family decides what the readings carry.
 
 mod helpers;
+mod holder;
 mod install;
-mod manifest;
 mod readings;
 mod remove;
 mod render;
@@ -18,9 +18,10 @@ mod testbed;
 mod units;
 mod web;
 
+pub use bmo_app_manifest::*;
 pub(crate) use helpers::*;
+pub(crate) use holder::*;
 pub(crate) use install::*;
-pub use manifest::*;
 pub use readings::*;
 pub(crate) use remove::*;
 pub use render::*;

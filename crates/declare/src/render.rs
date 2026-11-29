@@ -40,6 +40,13 @@ pub fn render(manifest: &Manifest) -> Vec<Generated> {
             executable: true,
         },
     ];
+    if let Some(holder) = render_holder(manifest) {
+        files.push(Generated {
+            path: HOLDER_FILE.into(),
+            content: holder,
+            executable: false,
+        });
+    }
     if let Some(web) = &manifest.web {
         files.push(Generated {
             path: format!(

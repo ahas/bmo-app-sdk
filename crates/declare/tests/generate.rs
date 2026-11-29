@@ -1,7 +1,7 @@
 //! The manifest read whole and its readings: what stands in them, and what a manifest that
 //! does not hold together never gets generated from.
 
-use bmo_app_declare::{Manifest, render};
+use bmo_app_declare::{Check, Manifest, render};
 
 const WEB_MANIFEST: &str = r#"
 app = 1
@@ -11,6 +11,7 @@ env_prefix = "WIDGET"
 deploy_root = "~/.local/share/qa-widget"
 data_root = "~/.local/share/qa-widget-data"
 service_port = 7550
+holder = "widget"
 public_url = "https://widget.example"
 service_env = { WIDGET_KEY_FILE = "~/.local/share/bmo/data/env/widget-key" }
 pages_env = { NUXT_PUBLIC_GOOGLE_SITE_VERIFICATION = "" }
@@ -31,12 +32,14 @@ optional = true
 
 [[skill]]
 name = "widget-usage"
-file = "skills/widget.md"
+dir = "skills/widget-usage"
 
 [[memory]]
-key = "widget-not-gadget"
+key = "widget.when"
 type = "check"
+recall_condition = "a widget to make or read"
 text = "A widget request goes to the widget service."
+importance = 7
 "#;
 
 /// A console application standing as the platform's console family declares itself: the
@@ -145,9 +148,16 @@ fn a_web_manifest_reads_the_platforms_own_declaration() {
     );
     let steps = parsed["build"]["step"].as_array().expect("build steps");
     assert_eq!(steps.len(), 2, "the site build and its placement stand");
-    assert!(
-        parsed["deploy"].get("step").is_none(),
-        "the web family carries no deploy steps of its own"
+    let deploy_steps: Vec<_> = parsed["deploy"]["step"]
+        .as_array()
+        .expect("the holder's step")
+        .iter()
+        .filter_map(|step| step["id"].as_str())
+        .collect();
+    assert_eq!(
+        deploy_steps,
+        ["holder-declare"],
+        "the web family carries no deploy steps of its own beside the holder's"
     );
 }
 
@@ -168,9 +178,79 @@ fn the_install_reading_carries_ports_inputs_and_the_declared_families() {
     assert_eq!(parsed["input"][0]["secret"].as_bool(), Some(true));
     assert_eq!(parsed["skill"][0]["name"].as_str(), Some("widget-usage"));
     assert_eq!(
-        parsed["memory"][0]["key"].as_str(),
-        Some("widget-not-gadget")
+        parsed["skill"][0]["dir"].as_str(),
+        Some("skills/widget-usage")
     );
+    assert!(
+        parsed.get("memory").is_none(),
+        "the holder line goes to the holder set, not the install declaration"
+    );
+}
+
+#[test]
+fn the_holder_line_is_rendered_into_the_set_the_brain_declares() {
+    let holder: toml::Table = generated("deploy/brain-holder.toml")
+        .parse()
+        .expect("the holder set is TOML");
+    assert_eq!(holder["held_by"].as_str(), Some("widget"));
+    let row = &holder["memory"][0];
+    assert_eq!(row["key"].as_str(), Some("widget.when"));
+    assert_eq!(row["type"].as_str(), Some("check"));
+    assert_eq!(
+        row["recall_condition"].as_str(),
+        Some("a widget to make or read")
+    );
+    assert_eq!(row["importance"].as_integer(), Some(7));
+}
+
+#[test]
+fn a_holder_line_out_of_shape_is_refused() {
+    let without = |line: &str| WEB_MANIFEST.replace(line, "");
+    let refused = [
+        (without("holder = \"widget\"\n"), "no holder"),
+        (
+            WEB_MANIFEST.replace("key = \"widget.when\"", "key = \"gadget.when\""),
+            "another holder's key",
+        ),
+        (
+            format!(
+                "{WEB_MANIFEST}\n[[memory]]\nkey = \"widget.more\"\ntype = \"tip\"\nrecall_condition = \"x\"\ntext = \"y\"\n"
+            ),
+            "two lines",
+        ),
+        (
+            WEB_MANIFEST.replace(
+                "recall_condition = \"a widget to make or read\"",
+                "recall_condition = \" \"",
+            ),
+            "no situation",
+        ),
+        (
+            WEB_MANIFEST.replace("dir = \"skills/widget-usage\"", "dir = \"docs/widget\""),
+            "a skill outside skills/",
+        ),
+    ];
+    for (text, why) in refused {
+        assert!(Manifest::parse(&text).is_err(), "{why} is refused");
+    }
+}
+
+#[test]
+fn the_unit_stops_by_the_branch_running_work_takes() {
+    assert!(generated("deploy/qa-widget.service").contains("TimeoutStopSec=infinity"));
+    for (word, line) in [
+        ("graceful-resume", "TimeoutStopSec=30"),
+        ("stop", "TimeoutStopSec=5"),
+    ] {
+        let text = format!("running_work = \"{word}\"\n{WEB_MANIFEST}");
+        let manifest = Manifest::parse(&text).expect("the branch is read");
+        let unit = render(&manifest)
+            .into_iter()
+            .find(|file| file.path == "deploy/qa-widget.service")
+            .expect("the service unit");
+        assert!(unit.content.contains(line), "{word}: {line}");
+    }
+    assert!(Manifest::parse(&format!("running_work = \"later\"\n{WEB_MANIFEST}")).is_err());
 }
 
 #[test]
@@ -184,11 +264,6 @@ fn the_units_stand_as_the_platform_watches_them() {
     );
     assert!(service.contains("ExecStart=%h/.local/share/qa-widget/deploy/bin/qa-widget serve"));
     assert!(service.contains("After=network-online.target qa-widget-pages.service"));
-    assert!(
-        !service.contains("TimeoutStopSec"),
-        "a web unit stops by the plain rule"
-    );
-
     let pages = generated("deploy/qa-widget-pages.service");
     assert!(pages.contains("X-BMO-Deploy=restart"));
     assert!(pages.contains("Environment=PORT=7551"));
@@ -545,10 +620,13 @@ fn a_manifest_that_does_not_hold_together_is_refused_naming_why() {
 
 #[test]
 fn a_manifest_naming_a_holder_declares_it_after_health_and_withdraws_it_on_removal() {
-    let held = CONSOLE_MANIFEST.replacen(
-        "data_folder = \"qa-console\"\n",
-        "data_folder = \"qa-console\"\nholder = \"qa-console\"\n",
-        1,
+    let held = format!(
+        "{}\n[[memory]]\nkey = \"qa-console.when\"\ntype = \"tip\"\nrecall_condition = \"a console screen\"\ntext = \"Open it in the console.\"\n",
+        CONSOLE_MANIFEST.replacen(
+            "data_folder = \"qa-console\"\n",
+            "data_folder = \"qa-console\"\nholder = \"qa-console\"\n",
+            1,
+        )
     );
     let testbed: toml::Value =
         toml::from_str(&generated_for(&held, "testbed.toml")).expect("the reading is valid TOML");
@@ -571,4 +649,30 @@ fn a_manifest_naming_a_holder_declares_it_after_health_and_withdraws_it_on_remov
     let plain = generated_for(CONSOLE_MANIFEST, "testbed.toml");
     assert!(!plain.contains("holder-declare"));
     assert!(generated_for(CONSOLE_MANIFEST, "scripts/remove.sh").contains("HOLDER=\"\""));
+}
+
+#[test]
+fn a_skill_whose_file_stands_nowhere_is_named_when_the_readings_are_checked() {
+    let root = std::env::temp_dir().join(format!("bmo-app-declare-skill-{}", std::process::id()));
+    std::fs::create_dir_all(&root).expect("a scratch root");
+    let manifest = root.join("bmo-app.toml");
+    std::fs::write(&manifest, WEB_MANIFEST).expect("the manifest written");
+
+    let named = match bmo_app_declare::check_readings(&manifest) {
+        bmo_app_declare::Check::OutOfStep(off) => off,
+        other => panic!("out of step, said {other:?}"),
+    };
+    assert!(
+        named
+            .iter()
+            .any(|line| line.starts_with("skill widget-usage:"))
+    );
+
+    std::fs::create_dir_all(root.join("skills/widget-usage")).unwrap();
+    std::fs::write(root.join("skills/widget-usage/SKILL.md"), "# widget\n").unwrap();
+    let Check::OutOfStep(off) = bmo_app_declare::check_readings(&manifest) else {
+        panic!("the readings are still unwritten");
+    };
+    assert!(!off.iter().any(|line| line.starts_with("skill ")));
+    std::fs::remove_dir_all(&root).expect("the scratch root removed");
 }

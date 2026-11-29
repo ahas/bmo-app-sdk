@@ -63,12 +63,7 @@ pub(crate) fn render_service_unit(m: &Manifest) -> String {
         "ExecStart={deploy_home}/deploy/bin/{} serve\nRestart=always\nRestartSec=2\n",
         m.name,
     );
-    if matches!(m.family(), Family::Console(_)) {
-        out.push_str(
-            "# A stop waits for the service to end on its own, however long its open streams and\n\
-             # in-hand requests take; it is never escalated to a kill.\nTimeoutStopSec=infinity\n",
-        );
-    }
+    out.push_str(stop_lines(m.running_work));
     let _ = write!(
         out,
         "\n[Install]\nWantedBy=default.target\n\
@@ -102,4 +97,21 @@ pub(crate) fn render_pages_unit(m: &Manifest, web: &Web) -> String {
          X-BMO-Deploy=restart\n",
     );
     out
+}
+
+/// The stop a replacement of the service makes, by the branch its manifest declares for running work.
+pub(crate) fn stop_lines(running_work: RunningWork) -> &'static str {
+    match running_work {
+        RunningWork::RunToEnd => {
+            "# Running work runs to its end: a stop waits for the service to end on its own, however long\n\
+             # its open streams and in-hand requests take, and is never escalated to a kill.\nTimeoutStopSec=infinity\n"
+        }
+        RunningWork::GracefulResume => {
+            "# Running work resumes: the service ends what it holds at a checkpoint its next start takes up,\n\
+             # within the bound the skeleton keeps under this one.\nTimeoutStopSec=30\n"
+        }
+        RunningWork::Stop => {
+            "# Running work is stopped: the service ends at once on a stop.\nTimeoutStopSec=5\n"
+        }
+    }
 }

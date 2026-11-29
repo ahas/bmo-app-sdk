@@ -1,6 +1,6 @@
 [package]
 name = "bmo-app-service"
-description = "The service skeleton every BMO application binary stands on: the JSON answer envelope, the serving loop with its graceful stop, and the health verb's check"
+description = "The service skeleton every BMO service binary stands on: the answer envelope and the refusal, the notice, the delegation chain's reach, the five-verb frame with its patch, the branch running work takes, the serving loop and the health verb's check"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,11 +9,13 @@ publish.workspace = true
 [dependencies]
 # The delegation chain's client, the one base library the skeleton takes (bmo-chat's docs/chain.md).
 bmo-chain = { path = "../../../bmo/base/chat/chain" }
+# The manifest the generator reads, read by the skeleton at run time too.
+bmo-app-manifest = { path = "../manifest" }
 axum = { version = "0.8.9", features = ["macros"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
-tokio = { version = "1.53.3", features = ["macros", "net", "rt-multi-thread", "signal", "time"] }
+tokio = { version = "1.53.3", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 
 [dev-dependencies]
 # Reading a response body to its end in the tests.

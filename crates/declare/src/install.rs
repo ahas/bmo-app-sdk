@@ -95,20 +95,12 @@ pub(crate) fn render_install(m: &Manifest) -> String {
             quote(&line.value)
         );
     }
-    out.push_str(&pass_through("skill", &m.skill));
-    out.push_str(&pass_through("memory", &m.memory));
-    out
-}
-
-/// A declared table family written on as it was read: the install declaration grows its
-/// readers elsewhere (docs/manifest.md), and the generator only carries what stands.
-pub(crate) fn pass_through(name: &str, items: &[toml::Value]) -> String {
-    let mut out = String::new();
-    for item in items {
+    for skill in &m.skill {
         let _ = write!(
             out,
-            "\n[[{name}]]\n{}",
-            toml::to_string(item).unwrap_or_default()
+            "\n# A skill of the service's, handed with the first call of its tools.\n[[skill]]\nname = {}\ndir = {}\n",
+            quote(&skill.name),
+            quote(&skill.dir)
         );
     }
     out

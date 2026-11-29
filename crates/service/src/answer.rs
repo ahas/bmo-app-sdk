@@ -58,20 +58,105 @@ pub fn code_problem(
 
 /// The body of a refusal of what the caller may not do: its code and sentence, who may do it, and the step the
 /// caller takes next, so a refusal is never a dead end.
-#[derive(Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Refusal {
     pub code: String,
     pub error: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub who_may: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next: Option<String>,
 }
 
 /// A refusal answered with its status: what was refused and why, who may do it, and what to do next.
 pub fn refusal(status: StatusCode, refused: Refusal) -> Response {
     (status, Json(refused)).into_response()
+}
+
+impl Refusal {
+    /// A refusal of `code` saying what was refused and why.
+    pub fn new(code: impl Into<String>, error: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            error: error.into(),
+            who_may: None,
+            next: None,
+        }
+    }
+
+    /// Who may do what was refused.
+    pub fn who_may(mut self, who: impl Into<String>) -> Self {
+        self.who_may = Some(who.into());
+        self
+    }
+
+    /// The step the caller takes instead.
+    pub fn next(mut self, next: impl Into<String>) -> Self {
+        self.next = Some(next.into());
+        self
+    }
+}
+
+/// A refusal with the status it is answered with: what a handler returns where the caller may not do what it
+/// asked, and what every device of the skeleton refuses with.
+#[derive(Debug)]
+pub struct Refused {
+    pub status: StatusCode,
+    pub refusal: Refusal,
+}
+
+impl Refused {
+    /// A refusal answered with `status`.
+    pub fn new(status: StatusCode, refusal: Refusal) -> Self {
+        Self { status, refusal }
+    }
+
+    /// The caller may not do this: `403` `forbidden`.
+    pub fn forbidden(error: impl Into<String>) -> Self {
+        Self::new(StatusCode::FORBIDDEN, Refusal::new("forbidden", error))
+    }
+
+    /// Nobody may do this to the noun, whoever asks: `403` `nobody-may`, the step the caller takes instead named.
+    pub fn nobody(error: impl Into<String>, next: impl Into<String>) -> Self {
+        Self::new(
+            StatusCode::FORBIDDEN,
+            Refusal::new("nobody-may", error)
+                .who_may("nobody")
+                .next(next),
+        )
+    }
+
+    /// A body or a query that is not the shape the route takes: `400` `bad-request`.
+    pub fn bad_request(error: impl Into<String>) -> Self {
+        Self::new(StatusCode::BAD_REQUEST, Refusal::new("bad-request", error))
+    }
+
+    /// Who may do what was refused.
+    pub fn who_may(mut self, who: impl Into<String>) -> Self {
+        self.refusal = self.refusal.who_may(who);
+        self
+    }
+
+    /// The step the caller takes instead.
+    pub fn next(mut self, next: impl Into<String>) -> Self {
+        self.refusal = self.refusal.next(next);
+        self
+    }
+}
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.refusal.error)
+    }
+}
+
+impl std::error::Error for Refused {}
+
+impl IntoResponse for Refused {
+    fn into_response(self) -> Response {
+        refusal(self.status, self.refusal)
+    }
 }
 
 /// A notice an application raises for a person or an agent: the fact of what changed, the step it calls for, and

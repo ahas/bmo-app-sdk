@@ -1,0 +1,11 @@
+[package]
+name = "bmo-app-manifest"
+description = "The application manifest bmo-app.toml as every piece of the SDK reads it: the generator renders its readings from it and the service skeleton reads it at run time"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "0.9.7"

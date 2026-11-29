@@ -1,6 +1,7 @@
 # The application manifest: `bmo-app.toml`
 
-- **One file at the application's root,** read by `bmo-app-declare`. It is where everything
+- **One file at the application's root,** read through `bmo-app-manifest` by the generator, the
+  skeleton at run time and the application command alike. It is where everything
   that differs between applications stands, once. Its generated readings go into the
   repository and are committed, because the testbed and the install verb read those files as
   the commit holds them; the manifest is the source an edit answers to.
@@ -54,10 +55,11 @@ refused.
 | `test_setup` | array | Lines the suite runs on a fresh tree before any unit, carried whole into the testbed's `[test] setup` |
 | `port_name` | string | The name the install declaration registers the service port under, where it is not `<name>.server` |
 | `data_folder` | string | The folder under the data root holding this application's own data, where the data root is the machine's shared one: removal takes that folder and never the root |
-| `holder` | string | The key the service's brain holder set is held by, its `held_by`; the set stands in `deploy/brain-holder.toml`, declared with the brain's `holder declare` once the service is up at every deployment and withdrawn with `holder withdraw` on removal |
+| `holder` | string | The key the service's brain holder set is held by, its `held_by`, in the small alphabet; it holds the one `[[memory]]` row, and the generator writes the set into `deploy/brain-holder.toml`, declared with the brain's `holder declare` once the service is up at every deployment and withdrawn with `holder withdraw` on removal |
 | `checkout` | path | Where the repository's checkout stands on the machine; removal takes that line out of the machine's checkout register |
-| `[[skill]]` | table | The service's own skill, passed into the install declaration (「Skills and memories」 below) |
-| `[[memory]]` | table | The service's own memory, passed likewise |
+| `[[skill]]` | table | A skill of the service's, `name` and `dir` (「The holder line and the skills」 below) |
+| `[[memory]]` | table | The service's holder line, `key`, `type`, `recall_condition`, `text` and `importance` (「The holder line and the skills」 below) |
+| `running_work` | string | What running work does when the service is replaced: `run-to-end`, `graceful-resume` or `stop`; `run-to-end` where none is named (「Running work」 below) |
 
 ### `[console]`
 
@@ -92,7 +94,8 @@ manifest; every file says at its head what manifest it was generated from.
 | File | What it holds |
 |---|---|
 | `testbed.toml` | The testbed's declaration for the application: its languages and projects, the static checks, the build's binaries and steps, the deploy roots, unit glob, health verb, console probe, and the family's deploy and build steps |
-| `install.toml` | The install declaration: the programs it needs, its ports, the manifest's inputs, tokens, settings and lines, its skills and memories, its restart line |
+| `install.toml` | The install declaration: the programs it needs, its ports, the manifest's inputs, tokens, settings and lines, its skills, its restart line |
+| `deploy/brain-holder.toml` | The holder set, where a `holder` stands: its key and its one row, as the brain's `holder declare` reads it |
 | `deploy/<name>.service` | The service's user unit, marked as the one the deployment stops, restarts and waits on |
 | `deploy/<name>-pages.service` | The page server's unit, marked to be restarted just before it, where a web app stands |
 | `scripts/remove.sh` | The application's removal, the way `docs/removal.md` states it |
@@ -116,14 +119,34 @@ declaration, `docs/web.md` for the web scaffold, and here for the testbed's step
 the manifest no longer stands for; a job that edits a manifest regenerates and commits in the
 same change, and the change check catches one left behind.
 
-## Skills and memories
+## The holder line and the skills
 
-- **A live service declares its skill and its memories in its own manifest,** as `[[skill]]`
-  and `[[memory]]` tables, and the generator carries them whole into its `install.toml`: the
-  lifecycle file that already says what a service brings onto a machine and takes off it. The
-  generator carries these tables whole and reads none of them; the install and removal paths
-  that act on them belong to the platform (the service-declared skills and memories work
-  states their shape, their immutability and their withdrawal), and this repository states
-  only where they sit.
-- **They name the service by its `name`,** which is what every reader finds it by; a memory's
-  subject and a skill's home carry that name.
+- **A service tells every agent when to reach for it in one line,** its holder line: the one
+  `[[memory]]` row its `holder` holds in every agent's brain. Its `key` is the holder's own,
+  `<holder>.<word>`; its `type` is `tip`, a guide to follow, or `check`, a thing to verify each
+  time; its `recall_condition` is the situation that calls for the service in a few English
+  words; its `text` is what to do in it, one English sentence; `importance` stands where the
+  brain's default does not fit. A manifest naming a holder names exactly one row, and a row
+  with no holder, a key of another holder's, or an empty situation or sentence is refused.
+- **How its tools are used is the service's skills',** never its holder line. A `[[skill]]`
+  names a skill by `name`, in the small alphabet, and `dir`, a `skills/<name>` folder of the
+  repository holding the skill's `SKILL.md`. The release carries the folder into the
+  deploy tree, where the agency's tool brief reads it and hands it to a session with the first
+  call of any of the service's tools. A skill whose file does not stand in the checkout is
+  refused when the readings are checked or written.
+- **The line is declared at deployment and withdrawn at removal:** the generator writes the set
+  into `deploy/brain-holder.toml`, the deployment's holder step declares it once the service is
+  up, and the removal script withdraws it before the service goes (`docs/removal.md`). The
+  install declaration carries the skills, so the install knows what the service brings.
+
+## Running work
+
+- **A service declares what its running work does when it is replaced,** one of three branches,
+  and the generated unit and the skeleton's serving loop both keep it:
+  - `run-to-end`, the default: what runs finishes as it started; the stop waits for the service
+    to end on its own however long that takes, and is never escalated to a kill.
+  - `graceful-resume`: for work that cannot run on past a replacement; the service ends what it
+    holds at a checkpoint its next start takes up, within a bound the unit's stop gives it.
+  - `stop`: for work that is unsafe to carry on; the service ends at once.
+- **A change verb says its branch too:** the skeleton's change answer carries `runningWork` with
+  the same words (`docs/service.md`, 「Running work」).

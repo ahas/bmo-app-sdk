@@ -1,5 +1,7 @@
-//! The manifest as the generator reads it: its fields, its families and what each tool and input declares
-//! (docs/manifest.md).
+//! The application manifest `bmo-app.toml` as every piece of the SDK reads it (docs/manifest.md): its fields, its
+//! families, what each tool and input declares, the service's holder line and skills, and the branch running work
+//! takes when the application is replaced. The generator renders its readings from it and the service skeleton
+//! reads the same model at run time, so the two never read the manifest apart.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -61,12 +63,15 @@ pub struct Manifest {
     /// The application's hosted tool, where it ships one.
     #[serde(default)]
     pub tool: Option<Tool>,
-    /// The application's skills, passed into the install declaration (docs/manifest.md).
+    /// The service's skills, each a `SKILL.md` the tool brief hands with the first call of its tools.
     #[serde(default)]
-    pub skill: Vec<toml::Value>,
-    /// The application's memories, passed into the install declaration (docs/manifest.md).
+    pub skill: Vec<Skill>,
+    /// The service's holder line in every agent's brain: one row at most, under its `holder`.
     #[serde(default)]
-    pub memory: Vec<toml::Value>,
+    pub memory: Vec<Memory>,
+    /// What running work does when the application is replaced: run to the end where none is named.
+    #[serde(default)]
+    pub running_work: RunningWork,
     /// The base libraries the crate takes besides the skeleton, into the testbed's check.
     #[serde(default)]
     pub base_libraries: Vec<String>,
@@ -93,8 +98,8 @@ pub struct Manifest {
     /// the checkout register.
     #[serde(default)]
     pub checkout: Option<String>,
-    /// The key its brain holder set is held by, where it declares one from `deploy/brain-holder.toml`: declared at
-    /// every deployment and withdrawn on removal.
+    /// The key its brain holder set is held by: the set, rendered from its `[[memory]]` into
+    /// `deploy/brain-holder.toml`, is declared at every deployment and withdrawn on removal.
     #[serde(default)]
     pub holder: Option<String>,
 }
@@ -150,7 +155,7 @@ pub struct Console {
     pub publish: bool,
 }
 
-pub(crate) fn default_bundle() -> String {
+pub fn default_bundle() -> String {
     "bun run bundle".into()
 }
 
@@ -207,21 +212,21 @@ pub struct Tool {
 }
 
 impl Tool {
-    pub(crate) fn dir(&self) -> String {
+    pub fn dir(&self) -> String {
         self.dir
             .clone()
             .unwrap_or_else(|| format!("tools/{}", self.name))
     }
 
-    pub(crate) fn binary<'a>(&'a self, application: &'a str) -> &'a str {
+    pub fn binary<'a>(&'a self, application: &'a str) -> &'a str {
         self.binary.as_deref().unwrap_or(application)
     }
 
-    pub(crate) fn service(&self) -> &str {
+    pub fn service(&self) -> &str {
         self.service.as_deref().unwrap_or(&self.name)
     }
 
-    pub(crate) fn capability(&self) -> &str {
+    pub fn capability(&self) -> &str {
         self.capability.as_deref().unwrap_or("room.tools")
     }
 }
@@ -243,6 +248,90 @@ pub struct Input {
     pub default: Option<String>,
 }
 
+/// One skill of the service: the `SKILL.md` in `dir`, which the release carries in its deploy tree, handed to a
+/// session by the tool brief with the first call of any of the service's tools.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Skill {
+    /// The skill's name, in the small alphabet, the last folder of its `dir`.
+    pub name: String,
+    /// The folder holding its `SKILL.md`, a `skills/<name>` folder of the repository.
+    pub dir: String,
+}
+
+/// The file of a skill's folder the tool brief reads.
+pub const SKILL_FILE: &str = "SKILL.md";
+
+/// The type a holder row is: a guide to follow, or a thing to verify each time.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum MemoryType {
+    Tip,
+    Check,
+}
+
+impl MemoryType {
+    /// The word the brain files the type under.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Tip => "tip",
+            Self::Check => "check",
+        }
+    }
+}
+
+/// The service's holder line: one row every agent's brain holds under the service's `holder`, saying when to
+/// reach for the service. How its tools are called is their skill's and manual's, never this line's.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Memory {
+    /// The row's key, `<holder>.<word>`, unique in a brain across every holder.
+    pub key: String,
+    /// What kind of row it is.
+    #[serde(rename = "type")]
+    pub kind: MemoryType,
+    /// The situation that calls for the service, in a few English words.
+    pub recall_condition: String,
+    /// What to do in it, one English sentence.
+    pub text: String,
+    /// The row's importance, the brain's default where none is named.
+    #[serde(default)]
+    pub importance: Option<i64>,
+}
+
+/// The branch running work takes when a change meets it: the one the application declares for its own
+/// replacement, and the one a change verb's answer names.
+#[derive(Clone, Copy, Debug, Default, Deserialize, serde::Serialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum RunningWork {
+    /// What runs finishes as it started, and the change holds from the next run.
+    #[default]
+    RunToEnd,
+    /// Where running work cannot go on, it ends at a checkpoint the next run takes up.
+    GracefulResume,
+    /// Running work is ended: only on an explicit order to stop, or where going on is unsafe.
+    Stop,
+}
+
+impl RunningWork {
+    /// The word the manifest and the answers carry.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::RunToEnd => "run-to-end",
+            Self::GracefulResume => "graceful-resume",
+            Self::Stop => "stop",
+        }
+    }
+}
+
+/// Whether a word is in the small alphabet names are kept in.
+pub fn small_alphabet(word: &str) -> bool {
+    !word.is_empty()
+        && word
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+}
+
 /// The family a manifest declares, which decides what the readings carry.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Family<'a> {
@@ -259,19 +348,14 @@ impl Manifest {
         Ok(manifest)
     }
 
-    pub(crate) fn check(&self) -> Result<(), String> {
+    pub fn check(&self) -> Result<(), String> {
         if self.app != 1 {
             return Err(format!(
                 "app = {} is not schema major 1, which is all this generator reads",
                 self.app
             ));
         }
-        if self.name.is_empty()
-            || !self
-                .name
-                .bytes()
-                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
-        {
+        if !small_alphabet(&self.name) {
             return Err(format!(
                 "name {:?} is not in the small alphabet every reader finds it by",
                 self.name
@@ -323,11 +407,7 @@ impl Manifest {
             _ => {}
         }
         if let Some(tool) = &self.tool
-            && (tool.name.is_empty()
-                || !tool
-                    .name
-                    .bytes()
-                    .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-'))
+            && !small_alphabet(&tool.name)
         {
             return Err(format!(
                 "tool name {:?} is not in the small alphabet the tool host files it by",
@@ -339,6 +419,59 @@ impl Manifest {
         {
             return Err(format!(
                 "port_name {port_name:?} is not a name of the shape <key>.server"
+            ));
+        }
+        self.check_holder()?;
+        for skill in &self.skill {
+            if !small_alphabet(&skill.name) {
+                return Err(format!(
+                    "skill name {:?} is not in the small alphabet the tool brief finds it by",
+                    skill.name
+                ));
+            }
+            let folder = format!("skills/{}", skill.name);
+            if skill.dir != folder && !skill.dir.ends_with(&format!("/{folder}")) {
+                return Err(format!(
+                    "skill {} stands in {:?}, where the tool brief reads a {folder} folder",
+                    skill.name, skill.dir
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    // The holder line: one row under the holder's own key, saying a situation and what to do in it, and a holder
+    // that holds a line.
+    fn check_holder(&self) -> Result<(), String> {
+        let Some(holder) = &self.holder else {
+            if self.memory.is_empty() {
+                return Ok(());
+            }
+            return Err(
+                "a [[memory]] row is held by the service's holder, and no holder is named".into(),
+            );
+        };
+        if !small_alphabet(holder) {
+            return Err(format!(
+                "holder {holder:?} is not in the small alphabet a key is kept in"
+            ));
+        }
+        let [memory] = self.memory.as_slice() else {
+            return Err(format!(
+                "holder {holder} holds one line in every agent's brain, and the manifest names {} [[memory]] rows",
+                self.memory.len()
+            ));
+        };
+        if !memory.key.starts_with(&format!("{holder}.")) || memory.key.len() <= holder.len() + 1 {
+            return Err(format!(
+                "memory key {:?} is not the holder's own, {holder}.<word>",
+                memory.key
+            ));
+        }
+        if memory.recall_condition.trim().is_empty() || memory.text.trim().is_empty() {
+            return Err(format!(
+                "memory {} names the situation and what to do in it, and one of them is empty",
+                memory.key
             ));
         }
         Ok(())
@@ -380,14 +513,14 @@ impl Manifest {
             .unwrap_or_else(|| format!("{}.server", self.name))
     }
 
-    pub(crate) fn home_paths(&self) -> (String, String) {
+    pub fn home_paths(&self) -> (String, String) {
         (
             self.deploy_root.replace("~/", "%h/"),
             self.data_root.replace("~/", "%h/"),
         )
     }
 
-    pub(crate) fn env_lines(&self, extra: &BTreeMap<String, String>) -> String {
+    pub fn env_lines(&self, extra: &BTreeMap<String, String>) -> String {
         let mut lines = String::new();
         for (key, value) in extra {
             let _ = writeln!(lines, "Environment={key}={}", value.replace("~/", "%h/"));
@@ -403,8 +536,13 @@ impl Manifest {
         }
     }
 
+    /// Whether the service declares a holder set, which its `deploy/brain-holder.toml` reading holds.
+    pub fn holds(&self) -> bool {
+        self.holder.is_some()
+    }
+
     /// The data root's file the console unit waits on before it starts.
-    pub(crate) fn settings_condition(&self) -> Option<String> {
+    pub fn settings_condition(&self) -> Option<String> {
         if !matches!(self.family(), Family::Console(_)) {
             return None;
         }

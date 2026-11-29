@@ -6,7 +6,8 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
-use bmo_app_declare::{Check, MANIFEST, Writing, check_readings, write_readings};
+use bmo_app_declare::{Check, Writing, check_readings, write_readings};
+use bmo_app_manifest::MANIFEST;
 
 use crate::register::{self, Application, Found, Register, Search};
 

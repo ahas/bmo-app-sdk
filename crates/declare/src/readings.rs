@@ -40,7 +40,7 @@ pub fn check_readings(path: &Path) -> Check {
         Err(reason) => return Check::Refused(reason),
     };
     let root = beside(path);
-    let mut off = Vec::new();
+    let mut off = missing_skills(&manifest, &root);
     for file in render(&manifest) {
         match std::fs::read_to_string(root.join(&file.path)) {
             Ok(current) if current == file.content => {}
@@ -62,7 +62,7 @@ pub fn write_readings(path: &Path) -> Writing {
         Err(reason) => return Writing::Refused(vec![reason]),
     };
     let root = beside(path);
-    let mut refused = Vec::new();
+    let mut refused = missing_skills(&manifest, &root);
     for file in render(&manifest) {
         let target = root.join(&file.path);
         if let Some(parent) = target.parent()
@@ -80,6 +80,22 @@ pub fn write_readings(path: &Path) -> Writing {
     } else {
         Writing::Refused(refused)
     }
+}
+
+// Every skill the manifest names whose file does not stand in the checkout, which the release would carry
+// without it.
+fn missing_skills(manifest: &Manifest, root: &Path) -> Vec<String> {
+    manifest
+        .skill
+        .iter()
+        .filter(|skill| !root.join(&skill.dir).join(SKILL_FILE).is_file())
+        .map(|skill| {
+            format!(
+                "skill {}: {}/{SKILL_FILE} stands nowhere",
+                skill.name, skill.dir
+            )
+        })
+        .collect()
 }
 
 // The directory the readings of a manifest at `path` stand beside.

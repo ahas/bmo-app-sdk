@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use bmo_app_declare::MANIFEST;
+use bmo_app_manifest::MANIFEST;
 
 /// What the register answers.
 pub enum Register {

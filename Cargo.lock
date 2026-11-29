@@ -170,7 +170,16 @@ dependencies = [
 name = "bmo-app-declare"
 version = "0.0.0"
 dependencies = [
+ "bmo-app-manifest",
  "clap",
+ "serde",
+ "toml",
+]
+
+[[package]]
+name = "bmo-app-manifest"
+version = "0.0.0"
+dependencies = [
  "serde",
  "toml",
 ]
@@ -180,6 +189,7 @@ name = "bmo-app-service"
 version = "0.0.0"
 dependencies = [
  "axum",
+ "bmo-app-manifest",
  "bmo-chain",
  "http-body-util",
  "reqwest",

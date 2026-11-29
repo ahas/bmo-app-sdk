@@ -1,9 +1,14 @@
 # What this base carries
 
+- **Every service stands on it.** A system service and an application alike attach to a BMO host
+  through this base, so what the platform decides every service does is a default here, and a
+  service built on it does it from its first line. A new service is built on this base and keeps
+  its defaults; a service that stands apart moves onto it one device at a time.
 - **One application, one manifest.** Every BMO application declares itself once, in a
   `bmo-app.toml` at its root, and the rest of its declarations are generated readings of it
   (`docs/manifest.md`). The manifest holds only what differs per application: its name, its
-  ports, its roots, its prefix, its web half, its person's values, its skills and memories.
+  ports, its roots, its prefix, its web half, its person's values, its holder line and skills,
+  and the branch its running work takes when it is replaced.
 - **The mechanism stands here; the policy stands in the application.** This repository holds
   the generator, the service skeleton, the web defaults, and the install and removal paths.
   An application holds its domain: its routes and stores, its schema, its words and images,
@@ -28,12 +33,16 @@
 
 ```mermaid
 flowchart TD
-  M[bmo-app.toml, the application's one manifest] --> D[bmo-app-declare, the generator]
+  M[bmo-app.toml, the application's one manifest] --> F[bmo-app-manifest, the manifest's model]
+  F --> D[bmo-app-declare, the generator]
+  F --> S
+  F --> C
   D --> T[testbed.toml]
   D --> I[install.toml]
   D --> U[systemd units]
   D --> R[removal script]
   D --> W[web defaults and check script]
+  D --> H[brain holder set]
   S[bmo-app-service, the Rust skeleton] --> A[the application's binary]
   C[bmo-app, the application command] --> D
   C --> N[bin/new-app.sh, the scaffold]
@@ -41,8 +50,9 @@ flowchart TD
 
 | Piece | What it is |
 |---|---|
-| `crates/declare` | The generator binary `bmo-app-declare`: reads a manifest, writes or checks its readings; its library holds the manifest's model, the readings' read, check and write, and one renderer a reading — the testbed declaration, the install declaration, the systemd units, the web scaffold's defaults and the removal script — each a module of its own |
-| `crates/service` | The library `bmo-app-service`: the JSON answer envelope, the serving loop and its graceful stop, the health verb's checks (`docs/service.md`) |
+| `crates/manifest` | The library `bmo-app-manifest`: the manifest's model and its checks, read by the generator, the skeleton and the command alike, so none of them reads the manifest apart (`docs/manifest.md`) |
+| `crates/declare` | The generator binary `bmo-app-declare`: reads a manifest, writes or checks its readings; its library holds the readings' read, check and write, and one renderer a reading (the testbed declaration, the install declaration, the systemd units, the brain holder set, the web scaffold's defaults and the removal script), each a module of its own |
+| `crates/service` | The library `bmo-app-service`: the runtime devices every service takes, which are the answer envelope, the refusal and the notice, the delegation chain's reach with its default refusal, the five-verb frame with its patch, the branch running work takes and the serving loop that stops by it, and the health verb's checks (`docs/service.md`) |
 | `crates/app` | The unit command `bmo-app`: the `bmo app` verbs that front the scaffold and the generator from one place (`docs/app-command.md`) |
 | `templates/` | The text every application's units, removal script, web check and web defaults are made of |
 | `bin/` | The scaffold that stands a new application up, and the generator build (`README.md`) |
@@ -59,11 +69,26 @@ flowchart TD
 - Its console screen, where it brings one: that contract belongs to the platform's UI base,
   not here.
 
+## The defaults a service gets
+
+The skeleton supplies each device with a safe default and the extension point a service's policy
+fills; the service names only what is its own.
+
+| Device | The default | What the service says |
+|---|---|---|
+| The delegation chain's reach | Refused: a row is reached by its own person and its unit's heads, nothing else, the superadministrator's call included | Whose each row is, by its two owner columns, the people a row is designated to, and the kind its units' rows are guarded by |
+| The five-verb frame | Every verb answers; one the noun does not allow is refused as nobody's | The noun, its fields and what each verb does |
+| A change | A patch: a field left out stays, a list moves by its additions and removals | Which fields a change takes |
+| A refusal | Says who may and what to do next | The sentence, who may, the next step |
+| A notice | Carries the fact, the next step and the reason | The three |
+| Running work | Runs to its end when the service is replaced or a row changes | Another branch, in the manifest or on a noun, where its work cannot go on or must stop |
+
 ## Boundaries
 
-- Each crate stands on registry crates alone.
-- The generator writes text and imports nothing from the library; the two share only the
-  manifest's meaning, which this document states.
+- Each crate stands on registry crates and on its siblings here; the skeleton takes the one base
+  library `bmo-chain`, the delegation chain's client.
+- The generator writes text and imports nothing from the skeleton; the two share the manifest's
+  model, the manifest crate.
 - This repository installs no service and deploys none of its own: like every base library,
   it is cloned by its consumers and built inside their builds. What it deploys is the one
   command it lends the machine, linked beside the entry command (`docs/app-command.md`).
