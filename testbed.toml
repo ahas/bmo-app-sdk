@@ -46,3 +46,8 @@ set -eu
 mkdir -p "$HOME/.local/bin"
 ln -sfn "$HOME/.local/share/bmo-app/deploy/bin/bmo-app" "$HOME/.local/bin/bmo-app"
 '''
+
+# The release a person's machine runs, packed as an artifact (bmo-testbed's docs/artifacts.md): the command and the
+# declarations, every artifact's own; nothing more. The command reads the scaffold from an SDK checkout, never from
+# the release.
+[artifact]
