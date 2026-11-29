@@ -101,6 +101,27 @@ pub(crate) fn render_testbed(m: &Manifest) -> String {
         _ => {}
     }
     out.push_str(&render_deploy(m));
+    out.push_str(&render_artifact(m));
+    out
+}
+
+/// The artifact section, where the manifest declares the release a person's machine runs.
+pub(crate) fn render_artifact(m: &Manifest) -> String {
+    let Some(artifact) = &m.artifact else {
+        return String::new();
+    };
+    let mut out = format!(
+        "\n# The release a person's machine runs, packed as an artifact (bmo-testbed's docs/artifacts.md): the binaries\n\
+         # and what the release keeps beside them.\n[artifact]\nkeep = [{}]\n",
+        quoted_list(artifact.keep.iter().map(String::as_str))
+    );
+    if !artifact.runtimes.is_empty() {
+        let _ = writeln!(
+            out,
+            "runtimes = [{}]",
+            quoted_list(artifact.runtimes.iter().map(String::as_str))
+        );
+    }
     out
 }
 
@@ -234,7 +255,18 @@ fn render_deploy_steps(m: &Manifest) -> String {
             quote(&format!("bin/{} console-reach", m.name))
         );
     }
-    if console.built == Built::Deploy {
+    if console.built == Built::Deploy && m.artifact.is_some() {
+        let command = format!(
+            "{} && {} && release=\"$(git rev-parse --show-toplevel)/../deploy-releases/$(git rev-parse HEAD | cut -c1-12)/{}\" && mkdir -p \"$release\" && rm -rf \"$release/dist\" && cp -r dist \"$release/\"",
+            console.install, console.bundle, console.project
+        );
+        let _ = write!(
+            out,
+            "\n# The console bundle the service serves from the release: its locked packages laid and its folder built on the\n\
+             # building machine, then copied into the release, where the settings' console folder reads it.\n{}",
+            build_step("console-bundle", &console.project, None, &quote(&command))
+        );
+    } else if console.built == Built::Deploy {
         let bundle = script_command(&[
             "set -eu",
             &format!("cd {}", console.project),

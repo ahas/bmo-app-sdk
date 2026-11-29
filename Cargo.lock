@@ -162,6 +162,7 @@ name = "bmo-app"
 version = "0.0.0"
 dependencies = [
  "bmo-app-declare",
+ "bmo-app-manifest",
  "clap",
  "toml",
 ]

@@ -89,10 +89,25 @@ pub(crate) fn render_pages_unit(m: &Manifest, web: &Web) -> String {
         public = m.public_url.as_deref().unwrap_or_default(),
     );
     out.push_str(&m.env_lines(&m.pages_env));
+    if m.artifact
+        .as_ref()
+        .is_some_and(|artifact| artifact.carries("bun"))
+    {
+        let _ = write!(
+            out,
+            "# Bun is the one the release carries where it carries one (an artifact's runtime/bun), else the account's own.\n\
+             ExecStart=/bin/sh -c 'exec bun {deploy_home}/deploy/site/server/index.mjs'\n\
+             Environment=PATH={deploy_home}/deploy/runtime/bun:%h/.bun/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n",
+        );
+    } else {
+        let _ = writeln!(
+            out,
+            "ExecStart=%h/.bun/bin/bun {deploy_home}/deploy/site/server/index.mjs"
+        );
+    }
     let _ = write!(
         out,
-        "ExecStart=%h/.bun/bin/bun {deploy_home}/deploy/site/server/index.mjs\n\
-         Restart=always\nRestartSec=2\n\n[Install]\nWantedBy=default.target\n\
+        "Restart=always\nRestartSec=2\n\n[Install]\nWantedBy=default.target\n\
          # Restarted by every deployment just before the repository's one service, which hands it every page.\n\
          X-BMO-Deploy=restart\n",
     );

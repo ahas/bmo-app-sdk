@@ -676,3 +676,48 @@ fn a_skill_whose_file_stands_nowhere_is_named_when_the_readings_are_checked() {
     assert!(!off.iter().any(|line| line.starts_with("skill ")));
     std::fs::remove_dir_all(&root).expect("the scratch root removed");
 }
+
+#[test]
+fn an_artifact_builds_the_release_whole_on_the_building_machine() {
+    let shipped = format!("{WEB_MANIFEST}\n[artifact]\nkeep = [\"site\"]\nruntimes = [\"bun\"]\n");
+    let testbed: toml::Value = toml::from_str(&generated_for(&shipped, "testbed.toml"))
+        .expect("the reading is valid TOML");
+    assert_eq!(
+        testbed["artifact"]["keep"].as_array().map(Vec::len),
+        Some(1)
+    );
+    assert_eq!(testbed["artifact"]["runtimes"][0].as_str(), Some("bun"));
+    let install: toml::Value = toml::from_str(&generated_for(&shipped, "install.toml"))
+        .expect("the reading is valid TOML");
+    assert!(
+        install["needs"]
+            .as_array()
+            .expect("needs")
+            .iter()
+            .all(|need| need["build"].as_bool() == Some(true)),
+        "every program is needed to build alone"
+    );
+    assert!(
+        generated_for(&shipped, "deploy/qa-widget-pages.service").contains("deploy/runtime/bun")
+    );
+    assert!(!generated("deploy/qa-widget-pages.service").contains("runtime/bun"));
+
+    let console = format!(
+        "{}\n[artifact]\nkeep = [\"client/dist\"]\n",
+        CONSOLE_MANIFEST.replace("built = \"build\"", "built = \"deploy\"")
+    );
+    let testbed: toml::Value = toml::from_str(&generated_for(&console, "testbed.toml"))
+        .expect("the reading is valid TOML");
+    let bundle = testbed["build"]["step"]
+        .as_array()
+        .expect("build steps")
+        .iter()
+        .find(|step| step["id"].as_str() == Some("console-bundle"))
+        .expect("the bundle is built on the building machine");
+    assert!(
+        bundle["command"]
+            .as_str()
+            .unwrap()
+            .contains("deploy-releases")
+    );
+}

@@ -69,6 +69,9 @@ pub struct Manifest {
     /// The service's holder line in every agent's brain: one row at most, under its `holder`.
     #[serde(default)]
     pub memory: Vec<Memory>,
+    /// The release a person's machine runs, packed as an artifact, where the application ships one.
+    #[serde(default)]
+    pub artifact: Option<Artifact>,
     /// What running work does when the application is replaced: run to the end where none is named.
     #[serde(default)]
     pub running_work: RunningWork,
@@ -246,6 +249,25 @@ pub struct Input {
     pub optional: bool,
     #[serde(default)]
     pub default: Option<String>,
+}
+
+/// The release a person's machine runs, packed whole on the building machine (bmo-testbed's `docs/artifacts.md`):
+/// the binaries, and beside them the release's folders and files it keeps and the runtimes it carries.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Artifact {
+    /// The release's folders and files the artifact keeps beside the binaries.
+    pub keep: Vec<String>,
+    /// The runtimes the artifact carries, so the machine that runs it installs none.
+    #[serde(default)]
+    pub runtimes: Vec<String>,
+}
+
+impl Artifact {
+    /// Whether the artifact carries the runtime `name`.
+    pub fn carries(&self, name: &str) -> bool {
+        self.runtimes.iter().any(|runtime| runtime == name)
+    }
 }
 
 /// One skill of the service: the `SKILL.md` in `dir`, which the release carries in its deploy tree, handed to a

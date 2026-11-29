@@ -59,6 +59,7 @@ refused.
 | `checkout` | path | Where the repository's checkout stands on the machine; removal takes that line out of the machine's checkout register |
 | `[[skill]]` | table | A skill of the service's, `name` and `dir` (「The holder line and the skills」 below) |
 | `[[memory]]` | table | The service's holder line, `key`, `type`, `recall_condition`, `text` and `importance` (「The holder line and the skills」 below) |
+| `[artifact]` | table | The release a person's machine runs, packed whole on the building machine (bmo-testbed's `docs/artifacts.md`): `keep`, the release's folders and files kept beside the binaries, and `runtimes`, the runtimes it carries (「An artifact」 below) |
 | `running_work` | string | What running work does when the service is replaced: `run-to-end`, `graceful-resume` or `stop`; `run-to-end` where none is named (「Running work」 below) |
 
 ### `[console]`
@@ -118,6 +119,15 @@ declaration, `docs/web.md` for the web scaffold, and here for the testbed's step
 `bmo-app-declare --check bmo-app.toml` writes nothing and exits nonzero naming every reading
 the manifest no longer stands for; a job that edits a manifest regenerates and commits in the
 same change, and the change check catches one left behind.
+
+## An artifact
+
+- **An application that ships an artifact is built whole on the building machine,** since the
+  machine that runs it builds nothing: the testbed reading carries the `[artifact]` table as the
+  manifest names it; every program the install declaration needs is marked as needed to build
+  alone; a console bundle built at deployment is built and copied into the release by a build
+  step instead; and where the artifact carries Bun, the page server runs the Bun the release
+  carries, the account's own where it carries none.
 
 ## The holder line and the skills
 

@@ -9,8 +9,9 @@ pub(crate) fn render_install(m: &Manifest) -> String {
     let _ = write!(
         out,
         "\n# What installing this application needs on a machine, read by the testbed's install verb.\n\
-         install = 1\n\nrestart = \"systemctl --user restart {}\"\n\n[[needs]]\nprogram = \"cargo\"\n",
-        m.units_line()
+         install = 1\n\nrestart = \"systemctl --user restart {}\"\n\n{}program = \"cargo\"\n",
+        m.units_line(),
+        needs(m)
     );
     let builds_tool = matches!(m.family(), Family::Console(_))
         && m.tool.as_ref().is_some_and(|tool| tool.binary.is_some());
@@ -20,12 +21,14 @@ pub(crate) fn render_install(m: &Manifest) -> String {
         "what = \"Builds the service; the Rust toolchain from https://rustup.rs.\"\n"
     });
     if !matches!(m.family(), Family::Console(_)) {
-        out.push_str(
-            "\n[[needs]]\nprogram = \"cc\"\nwhat = \"The C toolchain Cargo links the binary with; the build-essential package.\"\n",
+        let _ = write!(
+            out,
+            "\n{}program = \"cc\"\nwhat = \"The C toolchain Cargo links the binary with; the build-essential package.\"\n",
+            needs(m)
         );
     }
     if matches!(m.family(), Family::Web(_) | Family::Console(_)) {
-        out.push_str("\n[[needs]]\nprogram = \"bun\"\n");
+        let _ = write!(out, "\n{}program = \"bun\"\n", needs(m));
         out.push_str(match m.family() {
             Family::Web(_) =>
                 "what = \"Runs the page server and builds the web app; the Bun runtime from https://bun.sh.\"\n",
@@ -104,4 +107,14 @@ pub(crate) fn render_install(m: &Manifest) -> String {
         );
     }
     out
+}
+
+/// The head of one program the install needs: where the application ships an artifact, a person's machine runs the
+/// release built elsewhere, so every program is needed to build alone.
+fn needs(m: &Manifest) -> &'static str {
+    if m.artifact.is_some() {
+        "[[needs]]\nbuild = true\n"
+    } else {
+        "[[needs]]\n"
+    }
 }
