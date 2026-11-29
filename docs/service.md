@@ -60,7 +60,11 @@
   it: a designation reaches a read and a use, never a change.
 - **A unit's rows are its heads',** and the heads of every unit above it: `Reach` asks the chain for the unit's
   link of the kind the service guards its units' rows with, and the person reaches the unit where the chain answers
-  that link to them as one who writes it. Each unit is asked once per reach. An account service that does not
+  that link to them as one who writes it now, its entry's `writable` true: a lock a unit above set on the link
+  withholds it, so a head's reach is delegated down the tree and taken back by a lock. An answer of the entry
+  alone, without `writable`, is no head check. Each unit is asked once per reach. This is the one head check of
+  every service on the skeleton; a service asks it for a person and a unit by their account and unit ids, whole
+  numbers, converting at its own edge an id it carries as text. An account service that does not
   answer allows nothing, `503` `access-unchecked`; one that is not named allows no person anything.
 - **A list is narrowed by its owner parameters,** `Narrowing`: `ownerAccount`, one's own account and no other
   person's; `unit`, one unit the caller heads or stands above; `unitSubtree=true` beside it, that unit and every
