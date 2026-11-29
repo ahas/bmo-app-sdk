@@ -3,6 +3,18 @@
 All notable changes to this project are documented in this file.
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
+## Unreleased
+
+### Features
+
+- The manifest crate `bmo-app-manifest`, the one model the generator, the skeleton and the
+  command read: a typed holder line and skills, the running-work branch, and the artifact.
+- `bmo-app-service`'s runtime devices: the delegation chain's reach with its default refusal,
+  `Refused`, the five-verb frame with `Patch` and `ListPatch`, `Changed` naming its
+  `runningWork`, and `serve_as`, which stops by the manifest's branch.
+- The generator writes the holder set `deploy/brain-holder.toml`, the unit's stop by the
+  running-work branch, and the artifact's readings.
+
 ## 0.1.0
 
 ### Features

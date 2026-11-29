@@ -16,7 +16,7 @@ application), `docs/manifest.md` (the manifest and its readings), `docs/app-comm
 
 | Folder | What it holds |
 |---|---|
-| `crates` | The three Rust crates: `service`, the library every application binary stands on, `declare`, the generator that reads a manifest and writes its declarations, and `app`, the `bmo app` unit command |
+| `crates` | The four Rust crates: `manifest`, the manifest's model every other crate reads, `service`, the library every service binary stands on with the platform's defaults, `declare`, the generator that reads a manifest and writes its declarations, and `app`, the `bmo app` unit command |
 | `templates` | The text the units, the removal script, the web check and the web defaults are made of |
 | `bin` | The scaffold that stands a new application up and the generator's build |
 | `docs` | The base's own documents: design, manifest, install, removal, service, web |
