@@ -35,11 +35,11 @@ pub fn new(words: NewWords<'_>) -> ExitCode {
     };
     let target = match words.path {
         Some(given) => given.to_path_buf(),
-        None => match sdk.parent() {
-            Some(beside) => beside.join(words.name),
+        None => match default_target(&sdk, words.name) {
+            Some(target) => target,
             None => {
                 eprintln!(
-                    "bmo app new: {} stands nowhere a sibling checkout can",
+                    "bmo app new: {} stands at no set index's base/app-sdk: name where the application's checkout stands",
                     sdk.display()
                 );
                 return ExitCode::from(2);
@@ -266,6 +266,17 @@ fn find_sdk() -> Option<PathBuf> {
 
 fn carries_scaffold(checkout: &Path) -> bool {
     checkout.join(SCAFFOLD).is_file() && checkout.join("Cargo.toml").is_file()
+}
+
+/// Where `app new` stands a checkout when no path was given: the `apps` folder of the set index
+/// this SDK checkout stands in at its `base/app-sdk`, the folder the presets file names for
+/// applications. None where this checkout stands at no index, which asks for a path.
+fn default_target(sdk: &Path, name: &str) -> Option<PathBuf> {
+    let base = sdk.parent()?;
+    if base.file_name()? != "base" || sdk.file_name()? != "app-sdk" {
+        return None;
+    }
+    Some(base.parent()?.join("apps").join(name))
 }
 
 fn say_steps_left(name: &str, target: &Path) {

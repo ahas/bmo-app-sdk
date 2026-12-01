@@ -39,9 +39,12 @@ bmo app new <name> --port <service-port> \
   [<path>]
 ```
 
-The command fronts this repository's scaffold; with no path the new checkout stands beside
-the SDK's, named for the application (sibling checkouts are how applications and this base
-sit side by side). `docs/app-command.md` states its verbs.
+The command fronts this repository's scaffold. An application of the set stands in a group
+folder of the set index and reads this base through the index's `base/app-sdk`, where the
+presets file clones it; with no path and this checkout standing at an index's `base/app-sdk`,
+the new checkout stands in that index's `apps/` folder, named for the application. Anywhere
+else a path is needed and the scaffold names this checkout outright in the new manifest.
+`docs/app-command.md` states its verbs.
 
 It stands the checkout up with the manifest, the generated declarations, the units, the
 removal script and a binary that serves and answers health, ready for the application's own
@@ -56,8 +59,9 @@ domain. Then, in order:
 3. **Give it a remote** under the organisation and push `main`.
 4. **Say where it stands:** add its path to the machine's checkout register
    (the data root's `testbed/checkouts.toml`), and its row to the set index's `presets.toml`
-   with the folder of the index it stands in, linking that folder to the checkout when the
-   checkout itself stands elsewhere (`docs/install.md`).
+   with the folder of the index it stands in. The checkout stands in that folder itself:
+   its own manifests name the base libraries by paths through the index, which resolve only
+   from a checkout standing there (`docs/install.md`).
 5. **Register it with the agency:** `bmo repository add <name> --path <checkout>`, and set
    its label, preamble, rules and dev command on the console's repository tab.
 6. **Ask for its install and its first release:** `bmo install --add <name> --dry-run` shows

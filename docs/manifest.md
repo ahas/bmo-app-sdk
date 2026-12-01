@@ -48,7 +48,7 @@ refused.
 | `[[settings]]` | table | A settings file the install writes: `file` under the data root and `text` whole, with `{{port.*}}`, `{{token.*}}`, `{{value.*}}` and `{{input.*}}` placeholders the install fills |
 | `[[line]]` | table | One line the install keeps in a file under the data root: `file`, `key`, `value` |
 | `[tool]` | table | The application's hosted tool, its fields below: its name takes it out of the tool host on removal, and where a console half stands, it is placed and registered at every release |
-| `base_libraries` | array | The base libraries the crate takes by path beside this checkout, beyond the skeleton this repository stands on; carried into the testbed's `base_libraries` check |
+| `base_libraries` | array | The base libraries the crate takes by a path leading outside this repository, beyond the skeleton this repository stands on; carried into the testbed's `base_libraries` check |
 | `shared_versions` | string | The repository whose root holds the shared versions the manifests and the lock hold to; its name brings the `shared-versions` sweep and the `[check.shared_versions]` table into the testbed reading |
 | `korean_ledger` | path | The ledger of the Korean left in code files; its name brings the `korean` sweep and the `korean_ledger` line |
 | `personal_data_allowed` | array | The addresses the personal-data rule allows; its rows bring the `personal-data` sweep and the `personal_data_allowed` line |

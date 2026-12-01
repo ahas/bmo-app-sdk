@@ -32,8 +32,10 @@
 
 - **`app new` runs the scaffold and nothing else.** It hands the words to the scaffold in this
   repository's checkout — `--name` set from the positional name, the path last — and streams the
-  scaffold's own answer. Where no path is given, the new checkout stands beside the SDK's, named
-  for the application: sibling checkouts are how applications and this base sit side by side.
+  scaffold's own answer. Where no path is given and this checkout stands at a set index's
+  `base/app-sdk`, the new checkout stands in that index's `apps/` folder, named for the
+  application: applications of the set stand in the index and read this base through its
+  `base/app-sdk`, the folder the presets file clones. With no index to read, a path is needed.
   Once the scaffold ends well, the command says the steps left to a person, in order: write the
   domain; check the checkout; give the repository a remote; register the checkout in the
   machine's register and the repository with the agency; ask for the install and the first

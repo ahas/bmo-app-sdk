@@ -8,7 +8,7 @@ publish.workspace = true
 
 [dependencies]
 # The delegation chain's client, the one base library the skeleton takes (bmo-chat's docs/chain.md).
-bmo-chain = { path = "../../../bmo/base/chat/chain" }
+bmo-chain = { path = "../../../chat/chain" }
 # The manifest the generator reads, read by the skeleton at run time too.
 bmo-app-manifest = { path = "../manifest" }
 axum = { version = "0.8.9", features = ["macros"] }

@@ -156,4 +156,4 @@ application follows them or names its own in its manifest's `service_env`.
 ## Versions
 
 - The crate's version is a placeholder that never moves; consumers read the committed
-  checkout, as every sibling path dependency stands on this machine.
+  checkout where the path they name leads, as every path dependency into this base works.

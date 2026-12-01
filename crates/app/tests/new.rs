@@ -34,7 +34,7 @@ fn new_runs_the_scaffold_with_its_words_and_says_the_steps_left() {
         handed,
         format!(
             "--name\nqa-widget\n--port\n7777\n--pages-port\n7778\n--public-url\nhttps://widget.example\n--description\nA widget, stood up for a test\n{}\n",
-            world.root.join("qa-widget").display()
+            world.root.join("apps/qa-widget").display()
         )
     );
     assert!(
@@ -76,6 +76,28 @@ fn new_hands_the_scaffold_the_path_it_was_given() {
 
     let handed = std::fs::read_to_string(&record).expect("the scaffold answered");
     assert!(handed.ends_with("elsewhere/widget\n"), "{handed}");
+}
+
+#[test]
+fn new_says_where_no_index_stands_to_default_the_checkout_into() {
+    let world = support::World::new("new-no-index");
+    let (sdk, record) = support::fake_sdk_at(&world, &world.root.join("elsewhere/bmo-app-sdk"), 0);
+
+    let answered = support::run_with(
+        &["app", "new", "qa-widget", "--port", "7777"],
+        &world,
+        &world.root,
+        &[("BMO_APP_SDK", sdk)],
+    );
+    assert_eq!(answered.code, Some(2), "{}", answered.stdout);
+    assert!(
+        answered
+            .stderr
+            .contains("name where the application's checkout stands"),
+        "{}",
+        answered.stderr
+    );
+    assert!(!record.exists(), "the scaffold was never started");
 }
 
 #[test]

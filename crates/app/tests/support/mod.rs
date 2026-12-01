@@ -95,10 +95,14 @@ pub fn stub_script(place: &Path, body: &str) {
     fs::set_permissions(place, fs::Permissions::from_mode(0o755)).expect("the script runs");
 }
 
-/// A stand-in SDK checkout: the scaffold stub records the words it was sent, one a line, and
-/// ends with `code`.
+/// A stand-in SDK checkout standing at a set index's `base/app-sdk`: the scaffold stub records
+/// the words it was sent, one a line, and ends with `code`.
 pub fn fake_sdk(world: &World, code: i32) -> (PathBuf, PathBuf) {
-    let sdk = world.root.join("sdk");
+    fake_sdk_at(world, &world.root.join("base/app-sdk"), code)
+}
+
+/// The same stand-in SDK checkout standing at the given folder, wherever that is.
+pub fn fake_sdk_at(world: &World, sdk: &Path, code: i32) -> (PathBuf, PathBuf) {
     fs::create_dir_all(sdk.join("bin")).expect("the sdk stands");
     fs::write(sdk.join("Cargo.toml"), "[workspace]\nmembers = []\n")
         .expect("the manifest is written");
@@ -110,7 +114,7 @@ pub fn fake_sdk(world: &World, code: i32) -> (PathBuf, PathBuf) {
             record.display()
         ),
     );
-    (sdk, record)
+    (sdk.to_path_buf(), record)
 }
 
 /// A run of the command and what it left behind.

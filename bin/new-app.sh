@@ -57,11 +57,14 @@ DESCRIPTION=${DESCRIPTION:-"$NAME, a BMO application"}
 mkdir -p "$TARGET/src" "$TARGET/docs" "$TARGET/tests" "$TARGET/scripts"
 TARGET_ABS=$(CDPATH= cd -- "$TARGET" && pwd)
 
-# The skeleton crate is reached by the path the two checkouts stand on: a sibling reads it as
-# a sibling, anywhere else it is named outright.
+# The skeleton crate is reached through the set index: an application of the set stands in a
+# group folder of the index and reads this base at the index's base/app-sdk, the folder the
+# presets file clones. Where the target stands in no such index, the SDK's checkout is named
+# outright; the README says where an application's checkout must stand for the index path to hold.
 SDK_ABS=$(CDPATH= cd -- "$SDK" && pwd)
-if [ "$(dirname "$TARGET_ABS")" = "$(dirname "$SDK_ABS")" ]; then
-  SERVICE_PATH="../$(basename "$SDK_ABS")/crates/service"
+INDEX_ROOT=$(dirname "$(dirname "$TARGET_ABS")")
+if [ -e "$INDEX_ROOT/base/app-sdk" ]; then
+  SERVICE_PATH="../../base/app-sdk/crates/service"
 else
   SERVICE_PATH="$SDK_ABS/crates/service"
 fi

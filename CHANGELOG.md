@@ -5,6 +5,14 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## Unreleased
 
+### Changes
+
+- Applications of the set read this base through the index: their manifests name the skeleton
+  at the index's `base/app-sdk`, the folder the set's presets file clones, the scaffold writes
+  that path for a target standing in an index group folder, `bmo app new` defaults its checkout
+  to that index's `apps/` folder, and this crate reads `bmo-chain` from the index's `base/chat`
+  beside it.
+
 ### Features
 
 - The manifest crate `bmo-app-manifest`, the one model the generator, the skeleton and the
