@@ -33,9 +33,10 @@ impl<T> Changed<T> {
     }
 }
 
-/// Serves the router on the listener until the stop the service manager or the terminal sends, then ends what it
-/// holds by the branch the manifest declares: run to the end waits for every answer under way however long it
-/// takes; graceful resume waits up to [`RESUME_GRACE`] and then ends; stop ends at once.
+/// Serves the router on the listener, and on the machine's socket beside its port, until the stop
+/// the service manager or the terminal sends, then ends what it holds by the branch the manifest
+/// declares: run to the end waits for every answer under way however long it takes; graceful resume
+/// waits up to [`RESUME_GRACE`] and then ends; stop ends at once.
 pub async fn serve_as(
     listener: TcpListener,
     app: Router,
@@ -51,29 +52,10 @@ pub async fn serve_as_until(
     running_work: RunningWork,
     stop: impl Future<Output = ()> + Send + 'static,
 ) -> std::io::Result<()> {
-    let bound = match running_work {
-        RunningWork::RunToEnd => return crate::serve::serve_until(listener, app, stop).await,
-        RunningWork::GracefulResume => RESUME_GRACE,
-        RunningWork::Stop => Duration::ZERO,
-    };
-    let (stopping, mut stopped) = tokio::sync::watch::channel(false);
-    let mut server = tokio::spawn(async move {
-        axum::serve(listener, app)
-            .with_graceful_shutdown(async move {
-                let _ = stopped.wait_for(|stop| *stop).await;
-            })
-            .await
-    });
-    tokio::select! {
-        ended = &mut server => return ended.map_err(std::io::Error::other)?,
-        () = stop => {}
-    }
-    let _ = stopping.send(true);
-    match tokio::time::timeout(bound, &mut server).await {
-        Ok(ended) => ended.map_err(std::io::Error::other)?,
-        Err(_) => {
-            server.abort();
-            Ok(())
-        }
+    let serving = bmo_app_transport::serving(listener, app).with_graceful_shutdown(stop);
+    match running_work {
+        RunningWork::RunToEnd => serving.await,
+        RunningWork::GracefulResume => serving.with_stop_grace(RESUME_GRACE).await,
+        RunningWork::Stop => serving.with_stop_grace(Duration::ZERO).await,
     }
 }

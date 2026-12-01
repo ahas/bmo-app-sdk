@@ -11,6 +11,8 @@ publish.workspace = true
 bmo-chain = { path = "../../../chat/chain" }
 # The manifest the generator reads, read by the skeleton at run time too.
 bmo-app-manifest = { path = "../manifest" }
+# The road between units, which the serving loop answers a router on.
+bmo-app-transport = { path = "../transport", features = ["serve"] }
 axum = { version = "0.8.9", features = ["macros"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
 serde = { version = "1.0.229", features = ["derive"] }

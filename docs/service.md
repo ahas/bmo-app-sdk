@@ -105,6 +105,11 @@
 
 - `serve` answers on a bound listener with a router and returns once shutdown begins,
   finishing the answers already under way.
+- **The loop answers the machine's socket beside the address it was given, as well as that
+  address** (docs/transport.md): the same router on both roads, the socket bound where a socket
+  folder is reachable to the process and taken away when the loop ends. Where no socket stands, or
+  the machine is pinned to TCP, the loop answers the address it was given and nothing else, and a
+  socket it cannot bind is said once and never keeps the service from standing.
 - `serve_until` is the same loop ended by a stop the caller hands in, for an application that
   closes its own event streams the moment the stop begins and before the last answers leave;
   `serve` hands in `shutdown_signal` itself.

@@ -2,7 +2,8 @@
 //! `docs/service.md`: the JSON envelope every answer of the API route tree travels in, the
 //! refusal that says who may and what next, the notice with its next step, the delegation
 //! chain's reach with its default refusal, the five-verb frame with its patch, the branch
-//! running work takes, the serving loop that stops by it, and the health verb's checks.
+//! running work takes, the serving loop that stops by it and answers the machine's socket beside
+//! the address, and the health verb's checks.
 //!
 //! What an application's own domain answers with is the application's; this crate answers
 //! with the shape every application's answers share.
@@ -19,6 +20,7 @@ pub use answer::{
     refusal,
 };
 pub use bmo_app_manifest::{self as manifest, Manifest};
+pub use bmo_app_transport::{self as transport, Bound, Serving, serving};
 pub use branch::{Changed, RESUME_GRACE, RunningWork, serve_as, serve_as_until};
 pub use chain::{
     Acting, Answered, Chain, Narrowing, Owner, Reach, Resolution, Scope, Subject, allows, flag,

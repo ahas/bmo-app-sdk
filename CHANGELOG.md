@@ -15,6 +15,10 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ### Features
 
+- The transport crate `bmo-app-transport`: the road under a call between units. A unit answers
+  the machine's Unix socket standing beside its TCP port as well as the port, the client takes
+  that socket for a call within the machine and the address for one from elsewhere, and the
+  unit's documented API is the same down either road (`docs/transport.md`).
 - The manifest crate `bmo-app-manifest`, the one model the generator, the skeleton and the
   command read: a typed holder line and skills, the running-work branch, and the artifact.
 - `bmo-app-service`'s runtime devices: the delegation chain's reach with its default refusal,

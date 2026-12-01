@@ -1,0 +1,29 @@
+[package]
+name = "bmo-app-transport"
+description = "The road a call between units travels: the Unix socket a unit answers beside its port, and the client that takes it within one machine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+# Answering a router on both roads, for a service's own serving loop. A caller that only calls needs
+# none of it and pulls no web framework with it.
+serve = [
+  "dep:axum",
+  "tokio/rt",
+  "tokio/sync",
+  "tokio/time",
+]
+
+[dependencies]
+axum = { version = "0.8.9", optional = true }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
+tokio = { version = "1.53.3", features = ["net"] }
+
+[dev-dependencies]
+# Answering a router over both roads, to see which one a call took.
+axum = { version = "0.8.9", features = ["macros"] }
+http-body-util = "0.1"
+tokio = { version = "1.53.3", features = ["macros", "net", "rt-multi-thread", "time"] }

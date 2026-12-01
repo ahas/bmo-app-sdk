@@ -1,12 +1,18 @@
-//! The serving loop: every application answers on the address its unit gives it and stops
-//! when the terminal or the service manager asks it to, in time for its stop to look like
-//! a stop and not a kill.
+//! The serving loop: every application answers on the address its unit gives it and on the machine's
+//! socket standing beside that address, and stops when the terminal or the service manager asks it
+//! to, in time for its stop to look like a stop and not a kill.
+//!
+//! Both roads are the base's `bmo-app-transport` (`docs/transport.md`), handed out here as
+//! [`serving`] so an application with a serving loop of its own answers the socket beside its address
+//! with the same one call it already makes.
+
+use std::future::Future;
 
 use axum::Router;
 use tokio::net::TcpListener;
 
-/// Serves the router on the listener until [`shutdown_signal`] ends, finishing the answers
-/// already under way before returning.
+/// Serves the router on the listener, and on the machine's socket beside its port, until
+/// [`shutdown_signal`] ends, finishing the answers already under way before returning.
 pub async fn serve(listener: TcpListener, app: Router) -> std::io::Result<()> {
     serve_until(listener, app, shutdown_signal()).await
 }
@@ -16,9 +22,9 @@ pub async fn serve(listener: TcpListener, app: Router) -> std::io::Result<()> {
 pub async fn serve_until(
     listener: TcpListener,
     app: Router,
-    stop: impl std::future::Future<Output = ()> + Send + 'static,
+    stop: impl Future<Output = ()> + Send + 'static,
 ) -> std::io::Result<()> {
-    axum::serve(listener, app)
+    bmo_app_transport::serving(listener, app)
         .with_graceful_shutdown(stop)
         .await
 }

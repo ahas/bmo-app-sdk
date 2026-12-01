@@ -10,16 +10,17 @@ own.
 The documents state the whole: `docs/design.md` (what is shared and what stays per
 application), `docs/manifest.md` (the manifest and its readings), `docs/app-command.md` (the
 `bmo app` command), `docs/install.md` (installing), `docs/removal.md` (removing),
-`docs/service.md` (the Rust skeleton) and `docs/web.md` (the Nuxt defaults).
+`docs/service.md` (the Rust skeleton), `docs/transport.md` (the road between units) and
+`docs/web.md` (the Nuxt defaults).
 
 ## Folders
 
 | Folder | What it holds |
 |---|---|
-| `crates` | The four Rust crates: `manifest`, the manifest's model every other crate reads, `service`, the library every service binary stands on with the platform's defaults, `declare`, the generator that reads a manifest and writes its declarations, and `app`, the `bmo app` unit command |
+| `crates` | The five Rust crates: `manifest`, the manifest's model every other crate reads, `service`, the library every service binary stands on with the platform's defaults, `transport`, the road a call between units travels, `declare`, the generator that reads a manifest and writes its declarations, and `app`, the `bmo app` unit command |
 | `templates` | The text the units, the removal script, the web check and the web defaults are made of |
 | `bin` | The scaffold that stands a new application up and the generator's build |
-| `docs` | The base's own documents: design, manifest, install, removal, service, web |
+| `docs` | The base's own documents: design, manifest, install, removal, service, transport, web |
 
 ## This repository's own checks
 
