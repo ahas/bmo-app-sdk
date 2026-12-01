@@ -105,6 +105,12 @@ pub struct Manifest {
     /// `deploy/brain-holder.toml`, is declared at every deployment and withdrawn on removal.
     #[serde(default)]
     pub holder: Option<String>,
+    /// The store manifest that describes this service as a built-in extension, standing beside this
+    /// manifest: `extension = "bmo-extension.toml"`. Its deployment declares it once the service
+    /// answers ready and its removal withdraws it. Where none is named the service stands no
+    /// extension in the store.
+    #[serde(default)]
+    pub extension: Option<String>,
 }
 
 /// The web app half of an application: a page server beside the service.
@@ -444,6 +450,13 @@ impl Manifest {
             ));
         }
         self.check_holder()?;
+        if let Some(extension) = &self.extension
+            && extension != "bmo-extension.toml"
+        {
+            return Err(format!(
+                "extension {extension:?} is the one store manifest every application holds, named bmo-extension.toml"
+            ));
+        }
         for skill in &self.skill {
             if !small_alphabet(&skill.name) {
                 return Err(format!(

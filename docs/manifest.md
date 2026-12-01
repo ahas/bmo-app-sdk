@@ -56,6 +56,7 @@ refused.
 | `port_name` | string | The name the install declaration registers the service port under, where it is not `<name>.server` |
 | `data_folder` | string | The folder under the data root holding this application's own data, where the data root is the machine's shared one: removal takes that folder and never the root |
 | `holder` | string | The key the service's brain holder set is held by, its `held_by`, in the small alphabet; it holds the one `[[memory]]` row, and the generator writes the set into `deploy/brain-holder.toml`, declared with the brain's `holder declare` once the service is up at every deployment and withdrawn with `holder withdraw` on removal |
+| `extension` | string | The store manifest that stands the service as a built-in extension, `bmo-extension.toml`, the one name it holds beside this manifest (「The store manifest」 below) |
 | `checkout` | path | Where the repository's checkout stands on the machine; removal takes that line out of the machine's checkout register |
 | `[[skill]]` | table | A skill of the service's, `name` and `dir` (「The holder line and the skills」 below) |
 | `[[memory]]` | table | The service's holder line, `key`, `type`, `recall_condition`, `text` and `importance` (「The holder line and the skills」 below) |
@@ -148,6 +149,25 @@ same change, and the change check catches one left behind.
   into `deploy/brain-holder.toml`, the deployment's holder step declares it once the service is
   up, and the removal script withdraws it before the service goes (`docs/removal.md`). The
   install declaration carries the skills, so the install knows what the service brings.
+
+## The store manifest
+
+- **A service that stands in the store as a built-in extension says so with one file:** it names
+  `extension = "bmo-extension.toml"`, and that manifest stands beside `bmo-app.toml` at the
+  repository's root, written to the tool host's `docs/catalogue.md` (「Built-in extensions」):
+  the extension's name, its publisher, its words, the icon it is shown by and what it
+  contributes. The generator writes none of it; the file is the application's own, the way
+  `deploy/app.toml` is. A manifest naming an extension whose file does not stand beside it is
+  refused when the readings are checked or written.
+- **It is declared at deployment and withdrawn at removal,** the holder line's road: the
+  deployment's extension step runs the tool host's `extension declare` on the file once the
+  service answers ready, and the removal script runs `extension withdraw` on it before the
+  service goes. Both pass on a machine with no tool host, so a service deploys where the store
+  does not stand. Where no extension is named, neither step is generated.
+- **What the manifest gives is the extension's identity:** its `name` is the app key the store's
+  switch, the console's screen gate and the tool host's withholding all ask on the delegation
+  chain, so switching the built-in off and switching the service's screen off are one setting.
+  The deployment names the declaring service with its own `name`.
 
 ## Running work
 

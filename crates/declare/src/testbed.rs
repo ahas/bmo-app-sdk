@@ -214,6 +214,24 @@ pub(crate) fn render_deploy(m: &Manifest) -> String {
             deploy_step("holder-declare", "after-health", &declare)
         );
     }
+    if let Some(extension) = m.extension.as_deref() {
+        let declare = script_command(&[
+            "set -eu",
+            "pocket=\"$HOME/.local/share/bmo-pocket/deploy/bin/bmo-pocket\"",
+            "[ -x \"$pocket\" ] || exit 0",
+            &format!(
+                "\"$pocket\" extension declare {extension} --service {}",
+                m.name
+            ),
+        ]);
+        let _ = write!(
+            out,
+            "\n# This service as a built-in extension of the store, declared once the service is up (the tool\n\
+             # host's docs/catalogue.md, 「Built-in extensions」), so the store lists it and a person switches it\n\
+             # off rather than uninstalling it. A machine with no tool host passes.\n{}",
+            deploy_step("extension-declare", "after-health", &declare)
+        );
+    }
     out
 }
 

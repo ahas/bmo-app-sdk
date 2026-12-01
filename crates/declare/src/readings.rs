@@ -40,7 +40,8 @@ pub fn check_readings(path: &Path) -> Check {
         Err(reason) => return Check::Refused(reason),
     };
     let root = beside(path);
-    let mut off = missing_skills(&manifest, &root);
+    let mut off = missing_extension(&manifest, &root);
+    off.extend(missing_skills(&manifest, &root));
     for file in render(&manifest) {
         match std::fs::read_to_string(root.join(&file.path)) {
             Ok(current) if current == file.content => {}
@@ -62,7 +63,8 @@ pub fn write_readings(path: &Path) -> Writing {
         Err(reason) => return Writing::Refused(vec![reason]),
     };
     let root = beside(path);
-    let mut refused = missing_skills(&manifest, &root);
+    let mut refused = missing_extension(&manifest, &root);
+    refused.extend(missing_skills(&manifest, &root));
     for file in render(&manifest) {
         let target = root.join(&file.path);
         if let Some(parent) = target.parent()
@@ -80,6 +82,21 @@ pub fn write_readings(path: &Path) -> Writing {
     } else {
         Writing::Refused(refused)
     }
+}
+
+// The store manifest the manifest names, where it does not stand beside it: the deployment would declare
+// a reading that is not there.
+fn missing_extension(manifest: &Manifest, root: &Path) -> Vec<String> {
+    let Some(extension) = manifest.extension.as_deref() else {
+        return Vec::new();
+    };
+    if root.join(extension).is_file() {
+        return Vec::new();
+    }
+
+    vec![format!(
+        "extension {extension}: it stands nowhere beside the manifest"
+    )]
 }
 
 // Every skill the manifest names whose file does not stand in the checkout, which the release would carry
