@@ -1,7 +1,8 @@
 //! The roads a router is answered on: the address a unit bound, and the machine's Unix socket
 //! standing beside it. The socket is stood once, here; one that cannot stand is said and leaves the
 //! unit answering the address it was given, because a socket is never a reason a service does not
-//! stand (`docs/transport.md`).
+//! stand (`docs/transport.md`). On a target whose platform has no Unix sockets there is no road
+//! beside the address, and the unit answers that address alone.
 
 use std::fmt::Debug;
 use std::future::{Future, IntoFuture};
@@ -11,22 +12,87 @@ use std::time::Duration;
 
 use axum::Router;
 use axum::serve::Listener;
-use tokio::net::{TcpListener, UnixListener};
+use tokio::net::TcpListener;
+#[cfg(unix)]
+use tokio::net::UnixListener;
 use tokio::sync::watch;
+use tokio::task::JoinHandle;
 
+#[cfg(unix)]
 use crate::stand::Standing;
 
 type Ending = Pin<Box<dyn Future<Output = ()> + Send>>;
-type Road = Pin<Box<dyn Future<Output = std::io::Result<()>> + Send>>;
+type Running = Pin<Box<dyn Future<Output = std::io::Result<()>> + Send>>;
+
+/// One road stood beside the address, ready to be answered on: the socket to serve and the standing
+/// of its path. On a target with no Unix sockets there is no such road, and the type holds nothing
+/// that can stand.
+#[cfg(unix)]
+type Road = (UnixListener, Standing);
+
+#[cfg(not(unix))]
+type Road = std::convert::Infallible;
+
+/// The roads stood beside this address, beside the one it bound.
+#[cfg(unix)]
+fn stood(listener: &TcpListener) -> Vec<Road> {
+    crate::beside(listener)
+        .into_iter()
+        .map(crate::Bound::into_parts)
+        .collect()
+}
+
+#[cfg(not(unix))]
+fn stood(_listener: &TcpListener) -> Vec<Road> {
+    Vec::new()
+}
+
+/// Where a road's socket stands.
+#[cfg(unix)]
+fn stood_at(road: &Road) -> &Path {
+    road.1.path()
+}
+
+#[cfg(not(unix))]
+fn stood_at(road: &Road) -> &Path {
+    match *road {}
+}
+
+/// Answers the router on a road stood beside the address and takes its path away once that road has
+/// ended.
+#[cfg(unix)]
+fn answered(
+    road: Road,
+    app: Router,
+    stopped: watch::Receiver<bool>,
+    grace: Option<Duration>,
+) -> JoinHandle<std::io::Result<()>> {
+    tokio::spawn(async move {
+        let (listener, standing) = road;
+        let ended = on(listener, app, stopped, grace).await;
+        // The standing is given up here, once the road it stands for has ended, and takes the
+        // path with it.
+        drop(standing);
+        ended
+    })
+}
+
+#[cfg(not(unix))]
+fn answered(
+    road: Road,
+    _app: Router,
+    _stopped: watch::Receiver<bool>,
+    _grace: Option<Duration>,
+) -> JoinHandle<std::io::Result<()>> {
+    match road {}
+}
 
 /// The roads a router is answered on: the address the listener bound, and the machine's socket beside
 /// that address where one could stand.
 #[must_use]
 pub fn serving(listener: TcpListener, app: Router) -> Serving {
-    let roads = crate::beside(&listener)
-        .into_iter()
-        .map(|socket| socket.into_parts())
-        .collect();
+    let roads = stood(&listener);
+
     Serving {
         app,
         listener,
@@ -41,7 +107,7 @@ pub fn serving(listener: TcpListener, app: Router) -> Serving {
 pub struct Serving {
     app: Router,
     listener: TcpListener,
-    roads: Vec<(UnixListener, Standing)>,
+    roads: Vec<Road>,
     stop: Option<Ending>,
     grace: Option<Duration>,
 }
@@ -69,10 +135,7 @@ impl Serving {
     /// Where the sockets the router is answered on stand, beside the address.
     #[must_use]
     pub fn socket_paths(&self) -> Vec<&Path> {
-        self.roads
-            .iter()
-            .map(|(_, standing)| standing.path())
-            .collect()
+        self.roads.iter().map(stood_at).collect()
     }
 }
 
@@ -102,16 +165,8 @@ async fn on_every_road(serving: Serving) -> std::io::Result<()> {
         stopped.clone(),
         grace,
     )));
-    for (listener, standing) in roads {
-        let stopped = stopped.clone();
-        let app = app.clone();
-        running.push(tokio::spawn(async move {
-            let ended = on(listener, app, stopped, grace).await;
-            // The standing is given up here, once the road it stands for has ended, and takes the
-            // path with it.
-            drop(standing);
-            ended
-        }));
+    for road in roads {
+        running.push(answered(road, app.clone(), stopped.clone(), grace));
     }
     // The stop's own sender is held to the end of this loop: a road ends its answers when a stop is
     // sent to it, never because nobody was left to send one.
@@ -154,7 +209,7 @@ where
     L::Addr: Debug,
 {
     let mut ending = stopped.clone();
-    let mut serving: Road = Box::pin(async move {
+    let mut serving: Running = Box::pin(async move {
         axum::serve(listener, app)
             .with_graceful_shutdown(async move {
                 let mut ended = stopped;

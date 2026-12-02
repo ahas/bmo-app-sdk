@@ -121,12 +121,18 @@ pub(crate) fn beside(path: &Path) -> PathBuf {
         .map_or_else(|| PathBuf::from("."), Path::to_path_buf)
 }
 
-// One reading down at `path`, executable where the manifest's script.
+// One reading down at `path`, executable where the manifest's script. The executable bit is a Unix
+// permission: a platform without one runs a script by its own rule, and the bytes written there are
+// the whole of the reading.
 pub(crate) fn write_generated(path: &Path, file: &Generated) -> std::io::Result<()> {
     std::fs::write(path, &file.content)?;
+
+    #[cfg(unix)]
     if file.executable {
         use std::os::unix::fs::PermissionsExt;
+
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))?;
     }
+
     Ok(())
 }

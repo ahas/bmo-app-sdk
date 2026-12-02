@@ -1,6 +1,8 @@
 //! `app check`: the declaration check and the repository's own check, for one application or
 //! all of them. The testbed stands in by a stub that answers at once; the real check is the
-//! testbed's own to test.
+//! testbed's own to test. The stubs are shell scripts made runnable, so these tests stand only
+//! where a platform runs them.
+#![cfg(unix)]
 
 mod support;
 

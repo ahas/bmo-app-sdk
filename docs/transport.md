@@ -8,6 +8,11 @@
 - **Every unit keeps answering both roads.** The serving loop here binds the socket beside the TCP
   address the unit was given and serves the same router on both, so a caller that has no socket
   road (another machine, another user, a pinned process) is answered the same way.
+- **The socket is a Unix platform's road.** A build target whose platform has no Unix sockets has
+  no socket road at all: the crate builds there with the socket parts absent, the unit answers the
+  address it was given over TCP alone, and every call of every client travels TCP. The machine's
+  socket settings decide nothing, and no API, route, answer or refusal of a unit changes with the
+  target it was built for.
 
 ## Where the socket stands
 

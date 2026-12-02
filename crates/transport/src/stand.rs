@@ -1,4 +1,6 @@
-//! Standing a unit's socket up beside the address it answers, and taking it away again.
+//! Standing a unit's socket up beside the address it answers, and taking it away again. This is the
+//! socket road of a Unix platform: a target whose platform has no Unix sockets builds none of it,
+//! and every unit there answers the address it bound over TCP alone (`docs/transport.md`).
 
 use std::fs;
 use std::io;
@@ -8,7 +10,35 @@ use std::path::{Path, PathBuf};
 
 use tokio::net::{TcpListener, UnixListener};
 
-use crate::{folder, mode, path_in, said};
+use crate::{folder, path_in, said, setting};
+
+/// The octal mode of a unit's socket file, `0600` unless a deployment widens it for units that run
+/// under several users sharing a group.
+const SOCKET_MODE: &str = "BMO_SOCKET_MODE";
+
+/// The mode a socket stands in unless the deployment says otherwise: the same reach the machine's
+/// other control sockets have, one user.
+const DEFAULT_MODE: u32 = 0o600;
+
+/// The mode of a socket folder this process made itself: entered by its own user alone.
+const FOLDER_MODE: u32 = 0o700;
+
+/// The mode a socket file stands in, read from the machine's setting as an octal number. A value
+/// that is no octal mode is said, and the default kept.
+fn mode() -> u32 {
+    let Some(said_mode) = setting(SOCKET_MODE) else {
+        return DEFAULT_MODE;
+    };
+    match u32::from_str_radix(&said_mode, 8) {
+        Ok(wide) => wide,
+        Err(_) => {
+            said(format_args!(
+                "{SOCKET_MODE} holds {said_mode}, which is no octal mode; the socket stands {DEFAULT_MODE:#o}"
+            ));
+            DEFAULT_MODE
+        }
+    }
+}
 
 /// A socket a unit stands: the listener to answer a router on, and the path it is bound at. Split it
 /// with [`Bound::into_parts`] to answer on it: the path then belongs to the [`Standing`] that comes
@@ -115,7 +145,7 @@ fn ready(folder: &Path) -> io::Result<()> {
     let stood = folder.exists();
     fs::create_dir_all(folder)?;
     if !stood {
-        fs::set_permissions(folder, fs::Permissions::from_mode(crate::FOLDER_MODE))?;
+        fs::set_permissions(folder, fs::Permissions::from_mode(FOLDER_MODE))?;
     }
     Ok(())
 }

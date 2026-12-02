@@ -1,5 +1,7 @@
 //! The machine's own switch back to TCP. This file holds one test alone, because it sets a setting of
-//! the whole process that every other test of these files would read as it stands.
+//! the whole process that every other test of these files would read as it stands. The switch is
+//! asked of a socket road, so the file stands only where the platform has one.
+#![cfg(unix)]
 
 use axum::routing::get;
 use bmo_app_transport::{beside, client, path_for};

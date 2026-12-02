@@ -20,7 +20,9 @@ pub use answer::{
     refusal,
 };
 pub use bmo_app_manifest::{self as manifest, Manifest};
-pub use bmo_app_transport::{self as transport, Bound, Serving, serving};
+#[cfg(unix)]
+pub use bmo_app_transport::Bound;
+pub use bmo_app_transport::{self as transport, Serving, serving};
 pub use branch::{Changed, RESUME_GRACE, RunningWork, serve_as, serve_as_until};
 pub use chain::{
     Acting, Answered, Chain, Narrowing, Owner, Reach, Resolution, Scope, Subject, allows, flag,

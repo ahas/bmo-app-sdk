@@ -1,8 +1,8 @@
 //! Taking the road: a client for one unit's address, on the socket beside its port where one
-//! answers here and on TCP everywhere else.
+//! answers here and on TCP everywhere else. On a target whose platform stands no Unix socket there
+//! is no socket to take, and every address carries its own calls.
 
-use std::os::unix::net::UnixStream;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use reqwest::ClientBuilder;
 
@@ -21,24 +21,48 @@ pub fn client(url: &str) -> reqwest::Result<reqwest::Client> {
 
 /// Sets the road on a client under build, leaving every other option of it as it was. The socket
 /// road carries no TCP or proxy option, so a builder that pins one of those is handed to this call
-/// after them or not at all.
+/// after them or not at all. On a target that stands no socket the builder is handed back as it
+/// stands, and the address carries the calls.
 pub fn apply(builder: ClientBuilder, url: &str) -> ClientBuilder {
     match socket_at(url) {
-        Some(socket) => builder.unix_socket(socket),
+        Some(socket) => over_socket(builder, socket),
         None => builder,
     }
+}
+
+/// Sends a client's calls over the socket standing at this path.
+#[cfg(unix)]
+fn over_socket(builder: ClientBuilder, socket: PathBuf) -> ClientBuilder {
+    builder.unix_socket(socket)
+}
+
+#[cfg(not(unix))]
+fn over_socket(builder: ClientBuilder, _socket: PathBuf) -> ClientBuilder {
+    builder
 }
 
 /// The socket a call to this address takes: where the address names this machine's own loopback port
 /// and something answers beside that port here.
 pub fn socket_at(url: &str) -> Option<PathBuf> {
     let socket = path_for(url)?;
-    UnixStream::connect(&socket).is_ok().then_some(socket)
+    answering(&socket).then_some(socket)
+}
+
+/// Whether something answers on the socket standing at this path. Where the platform has no Unix
+/// sockets, nothing stands anywhere.
+#[cfg(unix)]
+fn answering(socket: &Path) -> bool {
+    std::os::unix::net::UnixStream::connect(socket).is_ok()
+}
+
+#[cfg(not(unix))]
+fn answering(_socket: &Path) -> bool {
+    false
 }
 
 /// Where the socket beside this address stands, whether or not anything answers on it. `None` for an
-/// address of another machine, of no port this machine could hold a socket beside, or on a process
-/// pinned to TCP.
+/// address of another machine, of no port this machine could hold a socket beside, on a process
+/// pinned to TCP, and on a target whose platform has no Unix sockets.
 pub fn path_for(url: &str) -> Option<PathBuf> {
     let port = loopback_port(url)?;
     Some(path_in(&folder()?, port))

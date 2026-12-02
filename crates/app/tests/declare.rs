@@ -1,5 +1,7 @@
 //! `app declare`: the generator's words, answers and exit codes, in the checkout it runs in
-//! or on a named application the register carries.
+//! or on a named application the register carries. The world it stands in is written out by a
+//! script made runnable, so these tests stand only where a platform runs such a script.
+#![cfg(unix)]
 
 mod support;
 

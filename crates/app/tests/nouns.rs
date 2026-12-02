@@ -1,4 +1,6 @@
-//! The protocol answer: the four nouns, each marked `home`, and nothing else.
+//! The protocol answer: the four nouns, each marked `home`, and nothing else. The world it reads
+//! is written out by a script made runnable, so this test stands only where a platform runs one.
+#![cfg(unix)]
 
 mod support;
 

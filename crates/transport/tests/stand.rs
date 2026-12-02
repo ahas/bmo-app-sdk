@@ -1,5 +1,7 @@
 //! Where a unit's socket stands beside its address, who is opened the way to it, and what is made of
-//! a path another body holds.
+//! a path another body holds. Every test here stands a socket, so none of them runs on a target
+//! whose platform has none.
+#![cfg(unix)]
 
 use std::fs;
 use std::os::unix::fs::{FileTypeExt, PermissionsExt};

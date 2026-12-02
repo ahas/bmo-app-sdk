@@ -1,5 +1,7 @@
 //! Which road a call takes: the socket beside the port within one machine, TCP everywhere else, and
-//! the same answer down either of them.
+//! the same answer down either of them. Each test stands a socket to see which road a call took, so
+//! the file stands only where the platform has one.
+#![cfg(unix)]
 
 use axum::extract::Request;
 use axum::routing::get;

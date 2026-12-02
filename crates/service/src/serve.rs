@@ -1,6 +1,7 @@
-//! The serving loop: every application answers on the address its unit gives it and on the machine's
-//! socket standing beside that address, and stops when the terminal or the service manager asks it
-//! to, in time for its stop to look like a stop and not a kill.
+//! The serving loop: every application answers on the address its unit gives it and, where the
+//! platform has Unix sockets, on the machine's socket standing beside that address, and stops when
+//! the terminal or the service manager asks it to, in time for its stop to look like a stop and not
+//! a kill.
 //!
 //! Both roads are the base's `bmo-app-transport` (`docs/transport.md`), handed out here as
 //! [`serving`] so an application with a serving loop of its own answers the socket beside its address
@@ -30,6 +31,7 @@ pub async fn serve_until(
 }
 
 /// Ends on an interrupt or on the stop signal the service manager sends.
+#[cfg(unix)]
 pub async fn shutdown_signal() {
     let Ok(mut terminate) =
         tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
@@ -41,4 +43,10 @@ pub async fn shutdown_signal() {
         _ = tokio::signal::ctrl_c() => {}
         _ = terminate.recv() => {}
     }
+}
+
+/// Ends on an interrupt, the stop a platform without signals knows.
+#[cfg(not(unix))]
+pub async fn shutdown_signal() {
+    let _ = tokio::signal::ctrl_c().await;
 }

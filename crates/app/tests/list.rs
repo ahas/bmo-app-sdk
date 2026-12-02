@@ -1,6 +1,8 @@
 //! `app list`: the applications the register carries, each with the checkout its manifest
 //! names and whether its readings are in step. The register's shapes are read here, once:
-//! strings, tables, paths beside the file and paths under the home.
+//! strings, tables, paths beside the file and paths under the home. The world it reads is
+//! written out by a script made runnable, so these tests stand only where a platform runs one.
+#![cfg(unix)]
 
 mod support;
 

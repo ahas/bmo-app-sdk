@@ -1,6 +1,8 @@
 //! `app new`: the scaffold's own words handed on, the SDK found where the scaffold finds it,
 //! the scaffold's exit code propagated, and the steps left said only once it ends well. The
-//! scaffold itself is tested where it stands; these tests run a recording stub.
+//! scaffold itself is tested where it stands; these tests run a recording stub, a shell script
+//! made runnable, so they stand only where a platform runs one.
+#![cfg(unix)]
 
 mod support;
 
