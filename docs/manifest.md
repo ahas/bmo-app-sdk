@@ -163,7 +163,12 @@ same change, and the change check catches one left behind.
   deployment's extension step runs the tool host's `extension declare` on the file once the
   service answers ready, and the removal script runs `extension withdraw` on it before the
   service goes. Both pass on a machine with no tool host, so a service deploys where the store
-  does not stand. Where no extension is named, neither step is generated.
+  does not stand. The deployment's step passes the same way where the live tool host carries no
+  `extension` noun — a host older than this contract — leaving the built-in undeclared with a
+  line saying so rather than failing the deploy: a service brought up before a tool host that
+  carries the noun is never rolled back for the store's sake, and the store lists it once a host
+  that carries the noun stands and the service deploys again. Where no extension is named, neither
+  step is generated.
 - **What the manifest gives is the extension's identity:** its `name` is the app key the store's
   switch, the console's screen gate and the tool host's withholding all ask on the delegation
   chain, so switching the built-in off and switching the service's screen off are one setting.

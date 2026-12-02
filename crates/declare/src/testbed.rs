@@ -219,6 +219,14 @@ pub(crate) fn render_deploy(m: &Manifest) -> String {
             "set -eu",
             "pocket=\"$HOME/.local/share/bmo-pocket/deploy/bin/bmo-pocket\"",
             "[ -x \"$pocket\" ] || exit 0",
+            // An older tool host answers no `extension` noun. Its absence is never a reason to roll
+            // the service back, so the built-in is left undeclared with a line, and the next deploy
+            // after a tool host that carries the noun declares it. A capability probe stands here, not
+            // a version test, so the step never rots as the host's numbers move.
+            "if ! \"$pocket\" extension --help >/dev/null 2>&1; then",
+            "  echo \"extension-declare: the live tool host carries no 'extension' noun; the built-in is left undeclared until a newer tool host stands and this service deploys again\"",
+            "  exit 0",
+            "fi",
             &format!(
                 "\"$pocket\" extension declare {extension} --service {}",
                 m.name
@@ -228,7 +236,8 @@ pub(crate) fn render_deploy(m: &Manifest) -> String {
             out,
             "\n# This service as a built-in extension of the store, declared once the service is up (the tool\n\
              # host's docs/catalogue.md, 「Built-in extensions」), so the store lists it and a person switches it\n\
-             # off rather than uninstalling it. A machine with no tool host passes.\n{}",
+             # off rather than uninstalling it. A machine with no tool host, and a tool host older than the\n\
+             # `extension` noun, pass without declaring, so a deploy brought up before the host never rolls back.\n{}",
             deploy_step("extension-declare", "after-health", &declare)
         );
     }

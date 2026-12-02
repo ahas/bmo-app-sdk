@@ -62,6 +62,12 @@ fn a_named_store_manifest_is_declared_after_health_and_withdrawn_on_removal() {
         "a machine with no tool host still deploys: {command}"
     );
     assert!(
+        command.contains("\"$pocket\" extension --help")
+            && command.contains("carries no 'extension' noun")
+            && command.contains("exit 0"),
+        "a tool host older than the `extension` noun is skipped with a line, never failed: {command}"
+    );
+    assert!(
         reading(&naming, "scripts/remove.sh").contains("EXTENSION=\"bmo-extension.toml\""),
         "the removal takes the extension back with the service"
     );
