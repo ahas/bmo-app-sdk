@@ -11,11 +11,25 @@ use std::path::{Path, PathBuf};
 
 use bmo_app_transport::{beside, path_for};
 
-/// An address of this machine's own, bound so its port is held and may be named by a socket.
+/// A port of this machine's own, held, with nothing standing at the socket path its name would give.
+/// The socket folder knows a unit by its port alone, and a run that died leaves a path under a number
+/// the machine hands out again, so a test's own premise cannot be laid before that path is taken up:
+/// a path nothing answers on is cleared, as a unit clears one before it binds, and a path a live body
+/// answers on is that body's, so another port is held instead. A port is asked a few times over before
+/// the test says the machine has no port of its own to stand a socket beside.
 async fn own_address() -> (tokio::net::TcpListener, u16) {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let port = listener.local_addr().unwrap().port();
-    (listener, port)
+    for _ in 0..20 {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let path = standing_at(port);
+        if UnixStream::connect(&path).is_ok() {
+            drop(listener);
+            continue;
+        }
+        let _ = fs::remove_file(&path);
+        return (listener, port);
+    }
+    panic!("no port of this machine's own stands free of a socket path");
 }
 
 /// Where the socket of a held port would stand.
@@ -24,13 +38,9 @@ fn standing_at(port: u16) -> PathBuf {
         .expect("a port of this machine's own has a socket")
 }
 
-/// Binds a socket at a path outside this crate, as another body's would stand. A path an earlier run
-/// left behind answers nothing, so it is taken up first, the way a unit takes a dead path up before
-/// binding: the premise of these tests is a path they make themselves, never one they inherit.
+/// Binds a socket at a path outside this crate, as another body's would stand. The premise of these
+/// tests is a path they make themselves: the port's own path was found free when the port was held.
 fn held_by(path: &Path) -> StandaloneListener {
-    if UnixStream::connect(path).is_err() {
-        let _ = fs::remove_file(path);
-    }
     StandaloneListener::bind(path).expect("another body may bind its own socket")
 }
 
