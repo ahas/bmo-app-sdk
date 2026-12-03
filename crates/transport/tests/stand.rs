@@ -24,8 +24,13 @@ fn standing_at(port: u16) -> PathBuf {
         .expect("a port of this machine's own has a socket")
 }
 
-/// Binds a socket at a path outside this crate, as another body's would stand.
+/// Binds a socket at a path outside this crate, as another body's would stand. A path an earlier run
+/// left behind answers nothing, so it is taken up first, the way a unit takes a dead path up before
+/// binding: the premise of these tests is a path they make themselves, never one they inherit.
 fn held_by(path: &Path) -> StandaloneListener {
+    if UnixStream::connect(path).is_err() {
+        let _ = fs::remove_file(path);
+    }
     StandaloneListener::bind(path).expect("another body may bind its own socket")
 }
 
@@ -109,6 +114,10 @@ async fn a_path_another_body_answers_on_is_left_to_that_body() {
     );
     assert!(path.exists(), "its path stands where that body left it");
     drop(other);
+    // The socket folder is the machine's own and stands open to every later run, so the body that
+    // answered here goes with the test that made it: a dead path left under an ephemeral port's name
+    // is a socket another run's test then finds standing.
+    let _ = fs::remove_file(&path);
 }
 
 #[tokio::test]

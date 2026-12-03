@@ -55,7 +55,7 @@ flowchart TD
 | `crates/manifest` | The library `bmo-app-manifest`: the manifest's model and its checks, read by the generator, the skeleton and the command alike, so none of them reads the manifest apart (`docs/manifest.md`) |
 | `crates/declare` | The generator binary `bmo-app-declare`: reads a manifest, writes or checks its readings; its library holds the readings' read, check and write, and one renderer a reading (the testbed declaration, the install declaration, the systemd units, the brain holder set, the web scaffold's defaults and the removal script), each a module of its own |
 | `crates/service` | The library `bmo-app-service`: the runtime devices every service takes, which are the answer envelope, the refusal and the notice, the delegation chain's reach with its default refusal, the five-verb frame with its patch, the branch running work takes and the serving loop that stops by it, and the health verb's checks (`docs/service.md`) |
-| `crates/transport` | The library `bmo-app-transport`: the road under a call between units, the socket a unit answers beside its port and the client that takes it (`docs/transport.md`). The skeleton serves through it, and a published client takes it alone, so a caller needs none of the skeleton to travel a socket |
+| `crates/transport` | The library `bmo-app-transport`: the road under a call between units, the socket a unit answers beside its port and the client that takes it, and the one opening of a path a caller names (`docs/transport.md`). The skeleton serves through it, and a published client takes it alone, so a caller needs none of the skeleton to travel a socket |
 | `crates/app` | The unit command `bmo-app`: the `bmo app` verbs that front the scaffold and the generator from one place (`docs/app-command.md`) |
 | `templates/` | The text every application's units, removal script, web check and web defaults are made of |
 | `bin/` | The scaffold that stands a new application up, and the generator build (`README.md`) |
@@ -86,6 +86,7 @@ fills; the service names only what is its own.
 | A notice | Carries the fact, the next step and the reason | The three |
 | Running work | Runs to its end when the service is replaced or a row changes | Another branch, in the manifest or on a noun, where its work cannot go on or must stop |
 | The road a call travels (docs/transport.md) | A socket beside the port for a call within the machine, TCP for one from elsewhere, both answered by the same router | Nothing of its own: the machine's settings name the socket folder, its mode and the pin back to TCP |
+| The opening of a path a caller names (docs/transport.md) | Opened beneath a folder of the ground handed to it, with nothing followed outward; anything outside refused in one sentence that tells nothing of the file | Whose ground the call reaches: the folders that are the caller's own, from the unit's record of the account it acts for, or the whole machine for the caller that keeps it |
 
 ## Boundaries
 

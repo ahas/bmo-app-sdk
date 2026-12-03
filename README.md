@@ -10,8 +10,8 @@ own.
 The documents state the whole: `docs/design.md` (what is shared and what stays per
 application), `docs/manifest.md` (the manifest and its readings), `docs/app-command.md` (the
 `bmo app` command), `docs/install.md` (installing), `docs/removal.md` (removing),
-`docs/service.md` (the Rust skeleton), `docs/transport.md` (the road between units) and
-`docs/web.md` (the Nuxt defaults).
+`docs/service.md` (the Rust skeleton), `docs/transport.md` (the road between units, and the one
+opening of a path a caller names) and `docs/web.md` (the Nuxt defaults).
 
 ## Folders
 

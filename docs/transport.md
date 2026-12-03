@@ -13,6 +13,12 @@
   address it was given over TCP alone, and every call of every client travels TCP. The machine's
   socket settings decide nothing, and no API, route, answer or refusal of a unit changes with the
   target it was built for.
+- **Beside the road it carries the one opening of a path a caller names.** A unit that reads or
+  writes a file of this machine for whoever calls it opens that path through this crate, and
+  nowhere else: what the caller may reach is handed to the opening, which never works it out for
+  itself. 「What a caller may open on this machine」 states it. The opening rests on the kernel's
+  own resolution beneath a held folder, so it stands where that kernel does and a build target
+  whose kernel lacks it builds the crate without it.
 
 ## Where the socket stands
 
@@ -83,3 +89,43 @@
   the call itself carries, its token and the person it acts for, as every unit's routes already do.
 - **The bytes stay HTTP.** A faster encoding of the same calls is a separate decision, weighed
   against what the socket leaves unexplained, and nothing here asks for it.
+
+## What a caller may open on this machine
+
+- **One opening serves every unit.** `Ground` opens a path a caller names for reading
+  (`open_read`), for writing (`open_write`) and for the folders a written file needs
+  (`create_dir_all`), and hands back what it opened. A unit that opens a caller-named path of this
+  machine another way, or that judges a name resolved beforehand and opens what that name gave
+  after, leaves the rule unheld; a unit added later takes this opening. Which folders are whose
+  ground stands in the platform's account isolation document (`docs/account-isolation.md` of
+  bmo-agency, 「A hosted entry's path」); this crate holds the opening shut to what it is handed.
+- **What the caller may reach is handed in, never worked out here.** `Ground::WholeMachine` is a
+  caller that keeps the machine whole: it opens any path as the machine's own user does, links and
+  all, as before. `Ground::Own(folders)` is a caller that reaches the handed folders and nothing
+  else. Those folders are the unit's own answer about whoever calls, never a field of the call:
+  nothing here names an account, a unit, a role or an entry, and none decides for another.
+- **A path is judged by where it stands under a folder, not by its spelling.** An absolute path is
+  opened beneath the ground folder it stands under, the longest one where several would do, and the
+  walk from that folder's handle is what decides. A name given as a path of no folder is opened
+  beneath the ground where the ground is one folder, which is how a unit serves a name its caller
+  gives for a folder the unit itself keeps, a checkpoint by its file name or a saved secret by
+  its name; where the ground holds several folders such a name is refused, since which folder it
+  names is nobody's to guess. A path that stands under no folder of the ground is refused before it
+  is looked at.
+- **A path outside is refused in one sentence that tells nothing of the file.** One refusal,
+  `PermissionDenied` with a single message, answers a path under no folder of the ground, a path
+  that climbs with `..`, a path that runs through a symlink or a magic link, a path that would cross
+  to another device, and a ground folder that does not stand, whether the file stands there or not.
+  A path inside the ground is answered by what the machine says of it, so a file missing inside the
+  caller's own folders is still not found.
+- **The opening, not the name, holds the rule.** The ground folder is opened and held, and the rest
+  of the path is walked from that handle with the kernel's own resolution that keeps every step
+  beneath it and follows nothing outward (`openat2` with `RESOLVE_BENEATH`, links, magic links and
+  device crossings refused), and what is opened there is what is read, written or made. A name is
+  never resolved first and opened after, so a link laid between a folder's top and its file leads
+  nowhere, and nothing outside can be named into the ground between the look and the open. A written
+  file is made beneath the folder the same way and never through a link, and `create_dir_all` makes
+  folders no further than the ground reaches.
+- **A kernel that answers no such opening is refused, not worked around.** Where the opening call is
+  missing the end is an unsupported error; the plain open is never taken in its place, since what it
+  leaves open is the whole reason for this one.

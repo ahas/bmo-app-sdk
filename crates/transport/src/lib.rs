@@ -12,6 +12,11 @@
 //! stood and nothing is taken: the unit answers the address it bound, every call of every client
 //! travels TCP, and the machine's socket settings decide nothing.
 //!
+//! Beside the road stands `Ground`, the one opening of a path a caller names: a unit that reads or
+//! writes a file of this machine for whoever calls hands the path and the caller's ground to it, and
+//! a path outside that ground is refused in one sentence that tells nothing of the file. It rests on
+//! a kernel that resolves a path beneath a held folder, so it stands on Linux alone.
+//!
 //! The machine decides the rest, through its own settings: `BMO_SOCKET_DIR` where the sockets
 //! stand, `BMO_SOCKET_MODE` how far they are open, and `BMO_TRANSPORT=tcp` to pin a process to TCP.
 
@@ -20,6 +25,8 @@ use std::fmt::Display;
 use std::path::{Path, PathBuf};
 
 mod client;
+#[cfg(target_os = "linux")]
+mod ground;
 #[cfg(unix)]
 mod stand;
 
@@ -27,6 +34,8 @@ mod stand;
 mod serving;
 
 pub use client::{apply, client, path_for, socket_at};
+#[cfg(target_os = "linux")]
+pub use ground::Ground;
 #[cfg(feature = "serve")]
 pub use serving::{Serving, serving};
 #[cfg(unix)]

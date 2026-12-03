@@ -1,6 +1,6 @@
 [package]
 name = "bmo-app-transport"
-description = "The road a call between units travels: the Unix socket a unit answers beside its port, and the client that takes it within one machine"
+description = "The road a call between units travels: the Unix socket a unit answers beside its port, the client that takes it within one machine, and the one opening of a path a caller names"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -21,6 +21,11 @@ serve = [
 axum = { version = "0.8.9", optional = true }
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
 tokio = { version = "1.53.3", features = ["net"] }
+
+# The opening of a path beneath a held folder rests on the kernel's own call, `openat2` with its
+# resolve flags, and on the folder calls the walk down to the file is made of.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2.191"
 
 [dev-dependencies]
 # Answering a router over both roads, to see which one a call took.
