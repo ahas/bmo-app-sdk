@@ -383,3 +383,169 @@ fn read_opened(opened: fs::File) -> String {
     std::io::Read::read_to_string(&mut &opened, &mut words).expect("the opened file is read");
     words
 }
+
+#[test]
+fn a_file_written_whole_is_moved_into_its_place_and_replaces_what_stands() {
+    let ground = Place::new("move-ground");
+    let caller = one_folder(ground.path());
+    let standing = ground.file("out/kept.txt", "what stood");
+    let part = ground.within("out/kept.txt.part");
+
+    {
+        let mut opened = caller
+            .open_write(&part)
+            .expect("the part is made beneath the ground");
+        opened
+            .write_all(b"the whole of it")
+            .expect("the part is written");
+    }
+    caller
+        .rename(&part, &standing)
+        .expect("the part is moved into its place");
+
+    assert_eq!(ground.read(&standing), "the whole of it");
+    assert!(
+        !ground.stands("out/kept.txt.part"),
+        "nothing of the part is left"
+    );
+}
+
+#[test]
+fn a_move_out_of_the_ground_moves_nothing() {
+    let ground = Place::new("move-out-ground");
+    let elsewhere = Place::new("move-out-other");
+    let caller = one_folder(ground.path());
+    let inside = ground.file("inside.txt", "the caller's");
+    let theirs = elsewhere.file("theirs.txt", "another's");
+
+    let out = caller
+        .rename(&inside, &elsewhere.within("moved.txt"))
+        .expect_err("nothing is moved out of the ground");
+    assert_eq!(
+        refusal(&out),
+        (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied)
+    );
+    let over = caller
+        .rename(&inside, &theirs)
+        .expect_err("nothing outside is replaced");
+    assert_eq!(refusal(&over), refusal(&out), "one sentence for both");
+    let taken = caller
+        .rename(&theirs, &ground.within("taken.txt"))
+        .expect_err("nothing outside is moved in");
+    assert_eq!(refusal(&taken), refusal(&out));
+
+    assert_eq!(ground.read(&inside), "the caller's");
+    assert_eq!(elsewhere.read(&theirs), "another's");
+    assert!(!elsewhere.stands("moved.txt"));
+    assert!(!ground.stands("taken.txt"));
+}
+
+#[test]
+fn a_move_through_a_link_laid_between_puts_nothing_where_it_leads() {
+    let ground = Place::new("move-link-ground");
+    let elsewhere = Place::new("move-link-other");
+    let caller = one_folder(ground.path());
+    let inside = ground.file("inside.txt", "the caller's");
+
+    symlink(elsewhere.path(), ground.within("away")).expect("a link out is laid");
+
+    let why = caller
+        .rename(&inside, &ground.within("away/moved.txt"))
+        .expect_err("a folder reached through a link is no place to move to");
+    assert_eq!(
+        refusal(&why),
+        (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied)
+    );
+    assert!(
+        !elsewhere.stands("moved.txt"),
+        "nothing is put where the link leads"
+    );
+    assert_eq!(ground.read(&inside), "the caller's");
+}
+
+#[test]
+fn a_link_at_the_last_name_is_moved_over_or_taken_away_as_the_link_it_is() {
+    let ground = Place::new("last-link-ground");
+    let elsewhere = Place::new("last-link-other");
+    let caller = one_folder(ground.path());
+    let theirs = elsewhere.file("theirs.txt", "another's");
+    let part = ground.file("part.txt", "the caller's");
+
+    symlink(&theirs, ground.within("at-name")).expect("a link at the name is laid");
+    caller
+        .rename(&part, &ground.within("at-name"))
+        .expect("the link at the name is replaced");
+    assert_eq!(
+        elsewhere.read(&theirs),
+        "another's",
+        "what the link led to is untouched"
+    );
+    assert_eq!(ground.read(&ground.within("at-name")), "the caller's");
+
+    symlink(&theirs, ground.within("gone")).expect("another link is laid");
+    caller
+        .remove_file(&ground.within("gone"))
+        .expect("the link is taken away");
+    assert!(
+        fs::symlink_metadata(ground.within("gone")).is_err(),
+        "the link is gone"
+    );
+    assert_eq!(
+        elsewhere.read(&theirs),
+        "another's",
+        "and what it led to stands"
+    );
+}
+
+#[test]
+fn a_removal_takes_away_beneath_the_ground_alone() {
+    let ground = Place::new("remove-ground");
+    let elsewhere = Place::new("remove-other");
+    let caller = one_folder(ground.path());
+    let inside = ground.file("deep/inside.txt", "the caller's");
+    let theirs = elsewhere.file("theirs.txt", "another's");
+
+    caller
+        .remove_file(&inside)
+        .expect("a file beneath the ground is taken away");
+    assert!(!ground.stands("deep/inside.txt"));
+
+    let why = caller
+        .remove_file(&theirs)
+        .expect_err("nothing outside is taken away");
+    assert_eq!(
+        refusal(&why),
+        (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied)
+    );
+    let up = caller
+        .remove_file(&ground.within("deep/../../theirs.txt"))
+        .expect_err("a step up climbs nothing");
+    assert_eq!(refusal(&up), refusal(&why));
+    assert_eq!(elsewhere.read(&theirs), "another's");
+
+    let itself = caller
+        .remove_file(ground.path())
+        .expect_err("a ground folder is no file to take away");
+    assert_eq!(itself.kind(), std::io::ErrorKind::InvalidInput);
+    let moved = caller
+        .rename(ground.path(), &ground.within("moved"))
+        .expect_err("nor one to move");
+    assert_eq!(moved.kind(), std::io::ErrorKind::InvalidInput);
+}
+
+#[test]
+fn the_caller_that_keeps_the_machine_moves_and_takes_away_where_it_names() {
+    let first = Place::new("whole-move-a");
+    let second = Place::new("whole-move-b");
+    let caller = Ground::WholeMachine;
+    let from = first.file("from.txt", "moved");
+
+    caller
+        .rename(&from, &second.within("to.txt"))
+        .expect("a whole machine moves anywhere");
+    assert_eq!(second.read(&second.within("to.txt")), "moved");
+    caller
+        .remove_file(&second.within("to.txt"))
+        .expect("and takes away anywhere");
+    assert!(!second.stands("to.txt"));
+}

@@ -99,6 +99,42 @@ impl Ground {
         }
     }
 
+    /// Moves the file at `from` to `to`, replacing what stands there, both beneath the ground: the
+    /// folder each last name stands in is held, and the move is made between those held folders, so
+    /// a link at either name is moved as the link it is and never followed. A path outside meets the
+    /// one refusal and nothing is moved.
+    pub fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+        let from = last_name(self, from)?;
+        let to = last_name(self, to)?;
+        // SAFETY: both names are terminated strings alive for the call, and each folder is one this
+        // module opened and still holds, or the working folder's own mark for a whole machine.
+        let moved = unsafe {
+            libc::renameat(
+                from.folder(),
+                from.name.as_ptr(),
+                to.folder(),
+                to.name.as_ptr(),
+            )
+        };
+        if moved == 0 {
+            return Ok(());
+        }
+        Err(io::Error::last_os_error())
+    }
+
+    /// Takes the file at the path away, beneath the ground and no further: the folder its last name
+    /// stands in is held and the name is taken away within it, so a link is taken away as the link
+    /// it is and never followed. A path outside meets the one refusal and nothing is taken away.
+    pub fn remove_file(&self, path: &Path) -> io::Result<()> {
+        let last = last_name(self, path)?;
+        // SAFETY: the name is a terminated string alive for the call, and the folder is one this
+        // module opened and still holds, or the working folder's own mark for a whole machine.
+        if unsafe { libc::unlinkat(last.folder(), last.name.as_ptr(), 0) } == 0 {
+            return Ok(());
+        }
+        Err(io::Error::last_os_error())
+    }
+
     /// Opens the path with these flags, judging first where it stands for this ground.
     fn open(&self, path: &Path, flags: u64, mode: libc::mode_t) -> io::Result<fs::File> {
         let opened = match reach(self, path)? {
@@ -164,6 +200,51 @@ fn reach(ground: &Ground, path: &Path) -> io::Result<Reach> {
         return Ok(Reach::TheGround);
     }
     Ok(Reach::Beneath(folder.clone(), steps(rest)?))
+}
+
+/// A path's last name and the folder it stands in, held: walked beneath the ground as any opening
+/// is, or for a caller that keeps the machine whole the path as it stands, from the working folder.
+struct LastName {
+    held: Option<OwnedFd>,
+    name: CString,
+}
+
+impl LastName {
+    /// The folder the name is taken in: the held one, or the working folder's own mark.
+    fn folder(&self) -> RawFd {
+        self.held
+            .as_ref()
+            .map_or(libc::AT_FDCWD, AsRawFd::as_raw_fd)
+    }
+}
+
+/// The folder a path's last name stands in, held beneath the ground, beside that name.
+fn last_name(ground: &Ground, path: &Path) -> io::Result<LastName> {
+    match reach(ground, path)? {
+        Reach::Anywhere => Ok(LastName {
+            held: None,
+            name: cstring(path.as_os_str())?,
+        }),
+        Reach::TheGround => Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "a ground folder is a folder, not a file to move or take away",
+        )),
+        Reach::Beneath(folder, Steps(mut steps)) => {
+            let name = steps
+                .pop()
+                .expect("a path beneath its ground folder holds a step");
+            let top = hold_ground(&folder)?;
+            let held = if steps.is_empty() {
+                top
+            } else {
+                beneath(top.as_raw_fd(), &joined(&Steps(steps))?, WALK, 0)?
+            };
+            Ok(LastName {
+                held: Some(held),
+                name,
+            })
+        }
+    }
 }
 
 /// The steps of a path from a ground folder down: one name at a time, and none of them out.

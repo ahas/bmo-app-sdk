@@ -94,7 +94,9 @@
 
 - **One opening serves every unit.** `Ground` opens a path a caller names for reading
   (`open_read`), for writing (`open_write`) and for the folders a written file needs
-  (`create_dir_all`), and hands back what it opened. A unit that opens a caller-named path of this
+  (`create_dir_all`), and hands back what it opened; it moves a file into a place the caller names
+  (`rename`), which is how a unit puts a file it wrote whole into its place, and takes a file away
+  (`remove_file`). A unit that opens a caller-named path of this
   machine another way, or that judges a name resolved beforehand and opens what that name gave
   after, leaves the rule unheld; a unit added later takes this opening. Which folders are whose
   ground stands in the platform's account isolation document (`docs/account-isolation.md` of
@@ -125,7 +127,11 @@
   never resolved first and opened after, so a link laid between a folder's top and its file leads
   nowhere, and nothing outside can be named into the ground between the look and the open. A written
   file is made beneath the folder the same way and never through a link, and `create_dir_all` makes
-  folders no further than the ground reaches.
+  folders no further than the ground reaches. A move and a removal hold the folder each last name
+  stands in, walked beneath the ground the same way, and act on that last name within the held
+  folder: a link standing at the name is moved or taken away as the link it is and never followed,
+  so a file is put nowhere the ground does not reach, and nothing outside is taken away. A ground
+  folder itself is no file to move or take away.
 - **A kernel that answers no such opening is refused, not worked around.** Where the opening call is
   missing the end is an unsupported error; the plain open is never taken in its place, since what it
   leaves open is the whole reason for this one.
