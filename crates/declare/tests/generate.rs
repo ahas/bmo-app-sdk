@@ -721,3 +721,31 @@ fn an_artifact_builds_the_release_whole_on_the_building_machine() {
             .contains("deploy-releases")
     );
 }
+
+#[test]
+fn a_manifest_naming_a_settle_runs_it_first_before_the_flip() {
+    let settled = CONSOLE_MANIFEST.replacen(
+        "data_folder = \"qa-console\"\n",
+        "data_folder = \"qa-console\"\nsettle = \"settle-settings\"\n",
+        1,
+    );
+    let testbed: toml::Value = toml::from_str(&generated_for(&settled, "testbed.toml"))
+        .expect("the reading is valid TOML");
+    let steps = testbed["deploy"]["step"].as_array().expect("deploy steps");
+
+    assert_eq!(steps[0]["id"].as_str(), Some("settle-settings"));
+    assert_eq!(steps[0]["phase"].as_str(), Some("before-flip"));
+    assert_eq!(
+        steps[0]["command"].as_str(),
+        Some("bin/qa-console settle-settings")
+    );
+
+    // A manifest naming none settles nothing, and an empty one is refused.
+    assert!(!generated_for(CONSOLE_MANIFEST, "testbed.toml").contains("settle-settings"));
+    let empty = CONSOLE_MANIFEST.replacen(
+        "data_folder = \"qa-console\"\n",
+        "data_folder = \"qa-console\"\nsettle = \" \"\n",
+        1,
+    );
+    assert!(Manifest::parse(&empty).unwrap_err().contains("settle"));
+}

@@ -111,6 +111,11 @@ pub struct Manifest {
     /// extension in the store.
     #[serde(default)]
     pub extension: Option<String>,
+    /// The words of the application's own binary that bring the deployed settings an earlier install
+    /// wrote to what the release reads, run from the release before the flip at every deployment:
+    /// `settle = "settle-settings"`. Where none is named no settings are settled.
+    #[serde(default)]
+    pub settle: Option<String>,
 }
 
 /// The web app half of an application: a page server beside the service.
@@ -448,6 +453,14 @@ impl Manifest {
             return Err(format!(
                 "port_name {port_name:?} is not a name of the shape <key>.server"
             ));
+        }
+        if let Some(settle) = &self.settle
+            && settle.trim().is_empty()
+        {
+            return Err(
+                "settle names the words of the application's binary that settle its settings, and is empty"
+                    .into(),
+            );
         }
         self.check_holder()?;
         if let Some(extension) = &self.extension

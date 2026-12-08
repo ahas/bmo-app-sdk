@@ -61,6 +61,7 @@ refused.
 | `[[skill]]` | table | A skill of the service's, `name` and `dir` (「The holder line and the skills」 below) |
 | `[[memory]]` | table | The service's holder line, `key`, `type`, `recall_condition`, `text` and `importance` (「The holder line and the skills」 below) |
 | `[artifact]` | table | The release a person's machine runs, packed whole on the building machine (bmo-testbed's `docs/artifacts.md`): `keep`, the release's folders and files kept beside the binaries, and `runtimes`, the runtimes it carries (「An artifact」 below) |
+| `settle` | string | The words of the application's own binary that bring the deployed settings an earlier install wrote to what the release reads, such as keys a later release reads that the install's settings text gained since; run from the release as a before-flip deploy step at every deployment, its failure stopping the flip. None where none is named |
 | `running_work` | string | What running work does when the service is replaced: `run-to-end`, `graceful-resume` or `stop`; `run-to-end` where none is named (「Running work」 below) |
 
 ### `[console]`
@@ -115,7 +116,12 @@ declaration, `docs/web.md` for the web scaffold, and here for the testbed's step
   a build-time pair that names the release's place through `release_out`), the optional
   typecheck step, the reach probe, the publication of the release's app declaration, and the
   tool's env, placement and registration steps.
-- The **service alone** tests as Cargo only, with no project line and no steps.
+- The **service alone** tests as Cargo only, with no project line and no steps but the settle step
+  below where it names one.
+- Any family naming `settle` carries it as the first before-flip deploy step, `settle-settings`,
+  which runs the application's binary with those words from the release: the install writes a
+  settings file only where none stands, so this step is how a deployment brings an existing
+  install's settings to what the release reads.
 
 `bmo-app-declare --check bmo-app.toml` writes nothing and exits nonzero naming every reading
 the manifest no longer stands for; a job that edits a manifest regenerates and commits in the

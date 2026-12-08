@@ -271,6 +271,18 @@ fn render_deploy_steps(m: &Manifest) -> String {
         "units = [\"deploy/*.service\"]\nhealth = {}\n",
         quote(&format!("{}/deploy/bin/{} health", m.deploy_root, m.name))
     );
+    if let Some(settle) = &m.settle {
+        let _ = write!(
+            out,
+            "\n# The deployed settings an earlier install wrote, brought to what this release reads\n\
+             # before it starts on them; a failure stops the flip.\n{}",
+            deploy_step(
+                "settle-settings",
+                "before-flip",
+                &quote(&format!("bin/{} {settle}", m.name))
+            )
+        );
+    }
     let Family::Console(console) = m.family() else {
         return out;
     };
