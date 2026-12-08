@@ -115,7 +115,8 @@
   closes its own event streams the moment the stop begins and before the last answers leave;
   `serve` hands in `shutdown_signal` itself.
 - `shutdown_signal` ends on an interrupt, and on the stop signal the service manager sends where
-  the platform has signals, so a deployment's restart is a stop, not a kill.
+  the platform has signals, so a deployment's restart is a stop, not a kill. Where that stop signal
+  cannot be listened for, the service fails as it starts serving and says so.
 
 ## The health checks
 

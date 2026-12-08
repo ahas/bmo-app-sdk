@@ -44,7 +44,7 @@ pub(crate) fn render_service_unit(m: &Manifest) -> String {
                 listen = m.listen(),
                 data = m.data_root.replace("~/", "%h/"),
                 pages = web.pages_port,
-                public = m.public_url.as_deref().unwrap_or_default(),
+                public = m.web_public_url(),
             );
         }
         Family::Plain => {
@@ -86,7 +86,7 @@ pub(crate) fn render_pages_unit(m: &Manifest, web: &Web) -> String {
         name = m.name,
         pages = web.pages_port,
         service = m.service_port,
-        public = m.public_url.as_deref().unwrap_or_default(),
+        public = m.web_public_url(),
     );
     out.push_str(&m.env_lines(&m.pages_env));
     if m.artifact

@@ -33,12 +33,8 @@ pub async fn serve_until(
 /// Ends on an interrupt or on the stop signal the service manager sends.
 #[cfg(unix)]
 pub async fn shutdown_signal() {
-    let Ok(mut terminate) =
-        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-    else {
-        let _ = tokio::signal::ctrl_c().await;
-        return;
-    };
+    let mut terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        .expect("the stop signal the service manager sends (SIGTERM) could not be listened for");
     tokio::select! {
         _ = tokio::signal::ctrl_c() => {}
         _ = terminate.recv() => {}

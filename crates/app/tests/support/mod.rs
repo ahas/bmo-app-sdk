@@ -131,6 +131,23 @@ pub fn run(words: &[&str], world: &World, place: &Path) -> Run {
 
 /// The command run with these words, with further environment over the world's own.
 pub fn run_with(words: &[&str], world: &World, place: &Path, extra: &[(&str, PathBuf)]) -> Run {
+    let mut command = command(words, world, place);
+    for (name, value) in extra {
+        command.env(name, value);
+    }
+    answer(&mut command)
+}
+
+/// The command run with these words, with these variables taken out of the world's own.
+pub fn run_without(words: &[&str], world: &World, place: &Path, removed: &[&str]) -> Run {
+    let mut command = command(words, world, place);
+    for name in removed {
+        command.env_remove(name);
+    }
+    answer(&mut command)
+}
+
+fn command(words: &[&str], world: &World, place: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_bmo-app"));
     command
         .args(words)
@@ -140,9 +157,10 @@ pub fn run_with(words: &[&str], world: &World, place: &Path, extra: &[(&str, Pat
         .env("BMO_TESTBED_CHECKOUTS", &world.register)
         .env_remove("BMO_APP_SDK")
         .env("PATH", world.path());
-    for (name, value) in extra {
-        command.env(name, value);
-    }
+    command
+}
+
+fn answer(command: &mut Command) -> Run {
     let answered = command.output().expect("the command runs");
     Run {
         code: answered.status.code(),

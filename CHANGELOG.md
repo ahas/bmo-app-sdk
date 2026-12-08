@@ -7,6 +7,12 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ### Changes
 
+- No value stands in for one that is missing: the `app` command refuses a register no variable
+  names (`BMO_TESTBED_CHECKOUTS`, `BMO_DATA_DIR`, `HOME`) instead of reading a relative path,
+  and leaves a manifest whose `~/` checkout no `HOME` resolves unread; the generator's readings
+  of a web app's `public_url` and a build-time bundle's `release_out` take the value the
+  manifest's check guarantees and no empty text, and `shutdown_signal` fails where the stop
+  signal cannot be listened for instead of waiting on the interrupt alone.
 - Applications of the set read this base through the index: their manifests name the skeleton
   at the index's `base/app-sdk`, the folder the set's presets file clones, the scaffold writes
   that path for a target standing in an index group folder, `bmo app new` defaults its checkout

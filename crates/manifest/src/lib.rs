@@ -169,6 +169,16 @@ pub struct Console {
     pub publish: bool,
 }
 
+impl Console {
+    /// The variable a bundle built during the build travels its place in. Only `built = "build"`
+    /// asks it, and the manifest's check refuses such a bundle that names none.
+    pub fn release_out(&self) -> &str {
+        self.release_out
+            .as_deref()
+            .expect("a bundle built during the build names release_out: the manifest's check refuses one without")
+    }
+}
+
 pub fn default_bundle() -> String {
     "bun run bundle".into()
 }
@@ -541,6 +551,14 @@ impl Manifest {
         self.web
             .as_ref()
             .map(|_| format!("{}-pages.service", self.name))
+    }
+
+    /// The address people reach a web app at. Only a web app's readings ask it, and `check`
+    /// refuses a web app that names none.
+    pub fn web_public_url(&self) -> &str {
+        self.public_url
+            .as_deref()
+            .expect("a web app names public_url: the manifest's check refuses one without")
     }
 
     /// The address the service binds.

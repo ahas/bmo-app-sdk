@@ -44,17 +44,20 @@ pub enum Search {
     Refused(String),
 }
 
-/// Where the register stands.
-fn path() -> PathBuf {
+/// Where the register stands, or why no place for it is named.
+fn path() -> Result<PathBuf, String> {
     if let Some(named) = std::env::var_os("BMO_TESTBED_CHECKOUTS") {
-        return PathBuf::from(named);
+        return Ok(PathBuf::from(named));
     }
-    data_root().join("testbed").join("checkouts.toml")
+    Ok(data_root()?.join("testbed").join("checkouts.toml"))
 }
 
 /// Reads the register: the checkouts it names, or why it does not read.
 pub fn read() -> Register {
-    let file = path();
+    let file = match path() {
+        Ok(file) => file,
+        Err(reason) => return Register::Refused(reason),
+    };
     let text = match std::fs::read_to_string(&file) {
         Ok(text) => text,
         Err(why) if why.kind() == std::io::ErrorKind::NotFound => {
@@ -103,21 +106,23 @@ pub fn application(checkout: &Path) -> Found {
     if !manifest.is_file() {
         return Found::NotAnApplication;
     }
-    match bmo_app_declare::read_manifest(&manifest) {
-        Ok(declared) => Found::Application(Application {
-            name: declared.name,
-            checkout: declared
-                .checkout
-                .as_deref()
-                .map(expand)
-                .unwrap_or_else(|| checkout.to_path_buf()),
-            manifest,
-        }),
-        Err(reason) => Found::Unread {
-            checkout: checkout.to_path_buf(),
-            reason,
-        },
-    }
+    let unread = |reason| Found::Unread {
+        checkout: checkout.to_path_buf(),
+        reason,
+    };
+    let declared = match bmo_app_declare::read_manifest(&manifest) {
+        Ok(declared) => declared,
+        Err(reason) => return unread(reason),
+    };
+    let named = match declared.checkout.as_deref().map(expand).transpose() {
+        Ok(named) => named,
+        Err(reason) => return unread(format!("{}: {reason}", manifest.display())),
+    };
+    Found::Application(Application {
+        name: declared.name,
+        checkout: named.unwrap_or_else(|| checkout.to_path_buf()),
+        manifest,
+    })
 }
 
 /// Every application, and every manifest that does not read, among the register's checkouts,
@@ -163,24 +168,26 @@ fn resolve(given: &str, register: &Path) -> Result<PathBuf, String> {
     }
 }
 
-/// A path a manifest names: `~/` reads under the home; anything else stands as written.
-pub fn expand(given: &str) -> PathBuf {
+/// A path a manifest names: `~/` reads under the home, and refuses where `HOME` is not set;
+/// anything else stands as written.
+pub fn expand(given: &str) -> Result<PathBuf, String> {
     match given.strip_prefix("~/") {
-        Some(rest) => home()
-            .map(|home| home.join(rest))
-            .unwrap_or_else(|_| PathBuf::from(given)),
-        None => PathBuf::from(given),
+        Some(rest) => Ok(home()?.join(rest)),
+        None => Ok(PathBuf::from(given)),
     }
 }
 
-// Where the machine's data root stands.
-fn data_root() -> PathBuf {
-    match std::env::var_os("BMO_DATA_DIR") {
-        Some(root) => PathBuf::from(root),
-        None => match home() {
-            Ok(home) => home.join(".local/share/bmo/data"),
-            Err(_) => PathBuf::from(".local/share/bmo/data"),
-        },
+// Where the machine's data root stands: `BMO_DATA_DIR`, else its default under the home, as the
+// testbed's boundary document declares it. With neither variable set, no data root is named.
+fn data_root() -> Result<PathBuf, String> {
+    if let Some(root) = std::env::var_os("BMO_DATA_DIR").filter(|root| !root.is_empty()) {
+        return Ok(PathBuf::from(root));
+    }
+    match home() {
+        Ok(home) => Ok(home.join(".local/share/bmo/data")),
+        Err(_) => Err(
+            "no checkout register is named: set BMO_TESTBED_CHECKOUTS, BMO_DATA_DIR or HOME".into(),
+        ),
     }
 }
 
@@ -188,5 +195,5 @@ fn home() -> Result<PathBuf, String> {
     std::env::var_os("HOME")
         .filter(|given| !given.is_empty())
         .map(PathBuf::from)
-        .ok_or_else(|| "no home directory to resolve `~/`".to_string())
+        .ok_or_else(|| "HOME is not set, so `~/` resolves to no folder".to_string())
 }

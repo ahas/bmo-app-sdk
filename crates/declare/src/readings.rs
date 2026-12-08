@@ -118,7 +118,8 @@ fn missing_skills(manifest: &Manifest, root: &Path) -> Vec<String> {
 // The directory the readings of a manifest at `path` stand beside.
 pub(crate) fn beside(path: &Path) -> PathBuf {
     path.parent()
-        .map_or_else(|| PathBuf::from("."), Path::to_path_buf)
+        .expect("a manifest that read is a file, so it stands in a folder")
+        .to_path_buf()
 }
 
 // One reading down at `path`, executable where the manifest's script. The executable bit is a Unix

@@ -76,7 +76,7 @@ pub(crate) fn render_testbed(m: &Manifest) -> String {
         Family::Console(console) if console.built == Built::Build => {
             let bundle_command = format!(
                 "{}=\"$(git rev-parse --show-toplevel)/../deploy-releases/$(git rev-parse HEAD | cut -c1-12)/console\" {}",
-                console.release_out.as_deref().unwrap_or_default(),
+                console.release_out(),
                 console.bundle
             );
             let _ = write!(

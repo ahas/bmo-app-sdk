@@ -12,9 +12,13 @@
 
 - **The machine's applications** are the checkouts of the machine's checkout register — the
   file `BMO_TESTBED_CHECKOUTS` names, else the data root's `testbed/checkouts.toml`, in the
-  format the testbed states — that carry a `bmo-app.toml` at the root. A manifest's `name`
-  names its application. The checkout a verb answers with is the one the manifest's `checkout`
-  names where it names one, and the register's line otherwise.
+  format the testbed states — that carry a `bmo-app.toml` at the root. The data root is
+  `BMO_DATA_DIR`, else its default `$HOME/.local/share/bmo/data` (the testbed's
+  `docs/boundary.md`); with none of the three variables set, the register does not read and
+  `app list`, `app check` and a verb naming an application are refused with 2, naming them. A manifest's `name` names its application. The checkout a verb
+  answers with is the one the manifest's `checkout` names where it names one, and the register's
+  line otherwise; a `~/` checkout read where `HOME` is not set leaves the manifest unread, with
+  the reason.
 - **This repository's own checkout** is the one `BMO_APP_SDK` names where it is set, else the
   register entry that carries the scaffold. The scaffold applies the same test and refuses a
   directory that is not this repository's checkout.

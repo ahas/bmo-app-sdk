@@ -140,3 +140,37 @@ fn list_refuses_a_register_that_does_not_read() {
         answered.stderr
     );
 }
+
+#[test]
+fn list_refuses_where_no_register_is_named() {
+    let world = support::World::new("list-unnamed");
+
+    let answered = support::run_without(
+        &["app", "list"],
+        &world,
+        &world.root,
+        &["BMO_TESTBED_CHECKOUTS", "BMO_DATA_DIR", "HOME"],
+    );
+    assert_eq!(answered.code, Some(2));
+    assert!(
+        answered.stderr.contains("BMO_DATA_DIR") && answered.stderr.contains("HOME"),
+        "{}",
+        answered.stderr
+    );
+}
+
+#[test]
+fn list_reports_a_home_checkout_where_no_home_is_set() {
+    let world = support::World::new("list-homeless");
+    let manifest = format!("{}\ncheckout = \"~/repos/qa-applet\"\n", support::MANIFEST);
+    let checkout = support::application(&world, "qa-applet", &manifest);
+    support::register(&world, &[checkout.display().to_string()]);
+
+    let answered = support::run_without(&["app", "list"], &world, &world.root, &["HOME"]);
+    assert_eq!(answered.code, Some(0), "{}", answered.stderr);
+    assert!(
+        answered.stdout.contains("HOME"),
+        "the manifest stands unread, naming HOME: {}",
+        answered.stdout
+    );
+}
