@@ -124,8 +124,8 @@ declaration, `docs/web.md` for the web scaffold, and here for the testbed's step
   settings file only where none stands, so this step is how a deployment brings an existing
   install's settings to what the release reads.
 - Every family carries the before-flip deploy step `identity`, which makes the key the service calls the account
-  service under, `env/identity/<namespace>.token` of the data root, by the testbed's `identity` verb; a key that
-  stands is left as it is, so the step is the same at every deployment.
+  service under, `env/identity/<namespace>.token` of the data root, by a script of its own that makes the same key as the testbed's `identity` verb (so a deployment never waits on the
+  testbed's release having the verb); a key that stands is left as it is, so the step is the same at every deployment.
 
 `bmo-app-declare --check bmo-app.toml` writes nothing and exits nonzero naming every reading
 the manifest no longer stands for; a job that edits a manifest regenerates and commits in the

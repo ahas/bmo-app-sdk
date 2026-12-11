@@ -251,12 +251,10 @@ fn render_deploy_steps(m: &Manifest) -> String {
     let mut out = render_family_steps(m);
     let _ = write!(
         out,
-        "\n# The key the service calls the account service under, made once and left as it stands.\n{}",
-        deploy_step(
-            "identity",
-            "before-flip",
-            &quote(&format!("bmo-testbed identity {}", m.namespace()))
-        )
+        "\n# The key the service calls the account service under, made once and left as it stands. The step is its own\n\
+         # script, as the testbed's `identity` verb writes the same key, so a deployment never waits on the testbed's own\n\
+         # release to have the verb.\n{}",
+        deploy_step("identity", "before-flip", &identity_script(m.namespace()))
     );
     out
 }
@@ -395,4 +393,21 @@ fn render_family_steps(m: &Manifest) -> String {
         )
     );
     out
+}
+
+/// The script that makes the key `env/identity/<namespace>.token` under the data root where none stands: `sk-bmo-` and
+/// sixty-four hex digits, readable by its owner alone, written beside and moved into place.
+fn identity_script(namespace: &str) -> String {
+    let key = format!(
+        "key=\"${{BMO_DATA_DIR:-$HOME/.local/share/bmo/data}}/env/identity/{namespace}.token\""
+    );
+    script_command(&[
+        "set -eu",
+        &key,
+        "if [ ! -s \"$key\" ]; then",
+        "  mkdir -p \"${key%/*}\"",
+        "  ( umask 077; printf 'sk-bmo-%s\\n' \"$(od -An -N32 -tx1 /dev/urandom | tr -d ' \\n')\" > \"$key.writing\" )",
+        "  mv \"$key.writing\" \"$key\"",
+        "fi",
+    ])
 }

@@ -773,9 +773,14 @@ fn every_reading_makes_the_services_key_before_the_flip_under_its_namespace() {
             .find(|step| step["id"].as_str() == Some("identity"))
             .expect("the identity step stands");
         assert_eq!(step["phase"].as_str(), Some("before-flip"));
-        assert_eq!(
-            step["command"].as_str(),
-            Some(format!("bmo-testbed identity {namespace}").as_str())
+        let command = step["command"].as_str().expect("the step's command");
+        assert!(
+            command.contains(&format!("env/identity/{namespace}.token")),
+            "the key is the namespace's file"
+        );
+        assert!(
+            !command.contains("bmo-testbed"),
+            "the step stands without the testbed's verb"
         );
     }
 }
