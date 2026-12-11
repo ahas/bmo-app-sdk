@@ -156,8 +156,8 @@ fn a_web_manifest_reads_the_platforms_own_declaration() {
         .collect();
     assert_eq!(
         deploy_steps,
-        ["holder-declare"],
-        "the web family carries no deploy steps of its own beside the holder's"
+        ["identity", "holder-declare"],
+        "the web family carries no deploy steps of its own beside the key's and the holder's"
     );
 }
 
@@ -452,9 +452,10 @@ fn a_console_manifest_reads_the_familys_own_testbed() {
             "publish-app",
             "tool-env",
             "place-console-helper-tool",
-            "register-console-helper-tool"
+            "register-console-helper-tool",
+            "identity"
         ],
-        "the bundle builds during the build, so no deploy bundle step stands; publication, env, placement and registration follow"
+        "the bundle builds during the build, so no deploy bundle step stands; publication, env, placement and registration follow, then the key"
     );
     assert_eq!(
         steps[3]["command"].as_str().unwrap(),
@@ -748,4 +749,46 @@ fn a_manifest_naming_a_settle_runs_it_first_before_the_flip() {
         1,
     );
     assert!(Manifest::parse(&empty).unwrap_err().contains("settle"));
+}
+
+#[test]
+fn every_reading_makes_the_services_key_before_the_flip_under_its_namespace() {
+    for (manifest, namespace) in [
+        (WEB_MANIFEST.to_owned(), "qa-widget"),
+        (CONSOLE_MANIFEST.to_owned(), "qa-console"),
+        (
+            WEB_MANIFEST.replace(
+                "holder = \"widget\"",
+                "holder = \"widget\"\nnamespace = \"widgets\"",
+            ),
+            "widgets",
+        ),
+    ] {
+        let testbed = generated_for(&manifest, "testbed.toml");
+        let parsed: toml::Value = toml::from_str(&testbed).expect("valid TOML");
+        let step = parsed["deploy"]["step"]
+            .as_array()
+            .expect("deploy steps")
+            .iter()
+            .find(|step| step["id"].as_str() == Some("identity"))
+            .expect("the identity step stands");
+        assert_eq!(step["phase"].as_str(), Some("before-flip"));
+        assert_eq!(
+            step["command"].as_str(),
+            Some(format!("bmo-testbed identity {namespace}").as_str())
+        );
+    }
+}
+
+#[test]
+fn a_namespace_outside_the_small_alphabet_is_refused() {
+    let manifest = WEB_MANIFEST.replace(
+        "holder = \"widget\"",
+        "holder = \"widget\"\nnamespace = \"Widgets\"",
+    );
+    assert!(
+        Manifest::parse(&manifest)
+            .unwrap_err()
+            .contains("namespace")
+    );
 }

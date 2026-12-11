@@ -37,6 +37,16 @@ async fn stand() -> Chain {
             ),
         )
         .route(
+            "/callers/check",
+            axum::routing::post(|Json(ask): Json<serde_json::Value>| async move {
+                let known = ask["key"] == "sk-bmo-service";
+                let holds = known
+                    && ask["object"] == "app-a/row:*"
+                    && ask.get("for").is_none_or(|person| person == "user:2");
+                Json(json!({ "caller": known.then_some("unit-b"), "holds": holds }))
+            }),
+        )
+        .route(
             "/units/{unit}/subtree",
             get(|| async { Json(json!({ "units": [{ "id": 10 }, { "id": 11 }] })) }),
         );
@@ -51,7 +61,7 @@ async fn a_row_is_reached_by_its_person_and_its_units_heads_alone() {
     let chain = stand().await;
     let mut head = Reach::new(&chain, KEY, Acting::Person(HEAD));
     let mut member = Reach::new(&chain, KEY, Acting::Person(MEMBER));
-    let mut platform = Reach::new(&chain, KEY, Acting::Platform);
+    let mut platform = Reach::new(&chain, KEY, Acting::Service);
 
     assert!(
         head.writes(&Owner::unit(11)).await.unwrap(),
@@ -149,7 +159,7 @@ async fn a_list_is_narrowed_to_its_owner_parameters() {
         unit: Some("10".into()),
         unit_subtree: None,
     };
-    let refused = Reach::listed(&chain, KEY, Acting::Platform, &both)
+    let refused = Reach::listed(&chain, KEY, Acting::Service, &both)
         .await
         .err()
         .expect("refused");
@@ -169,5 +179,39 @@ async fn an_account_service_that_does_not_answer_allows_nothing() {
     assert!(
         !reach.writes(&Owner::unit(10)).await.unwrap(),
         "no service named allows nothing"
+    );
+}
+
+#[tokio::test]
+async fn a_call_acts_for_the_unit_or_the_person_the_account_service_holds_it_for_and_for_no_one_else()
+ {
+    let chain = stand().await;
+    let of = |key, object, person| {
+        let chain = &chain;
+        async move {
+            Acting::of_caller(chain, key, "editor", object, person)
+                .await
+                .unwrap()
+        }
+    };
+
+    assert_eq!(
+        of("sk-bmo-service", "app-a/row:*", None).await,
+        Some(Acting::Service)
+    );
+    assert_eq!(
+        of("sk-bmo-service", "app-a/row:*", Some(2)).await,
+        Some(Acting::Person(2)),
+        "acting for a person is no more than that person"
+    );
+    assert_eq!(of("sk-bmo-service", "app-a/row:*", Some(3)).await, None);
+    assert_eq!(of("sk-bmo-service", "app-a/other:*", None).await, None);
+    assert_eq!(of("sk-bmo-unknown", "app-a/row:*", None).await, None);
+
+    let unnamed = Chain::new("", "token", "app-a", Duration::from_secs(1));
+    assert!(
+        Acting::of_caller(&unnamed, "sk-bmo-service", "editor", "app-a/row:*", None)
+            .await
+            .is_err()
     );
 }

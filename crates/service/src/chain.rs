@@ -10,7 +10,10 @@ use std::collections::HashMap;
 use axum::http::StatusCode;
 use serde::Deserialize;
 
-pub use bmo_chain::{Answered, Chain, Resolution, Subject, flag, path_of, units_of};
+pub use bmo_chain::{
+    Answered, CALLER_KEY, Chain, Designed, Refused as DeclarationRefused, Resolution, Subject,
+    Verdict, flag, identity_key, opens_to_anyone, path_of, read_designed, units_of,
+};
 
 use crate::answer::{Refusal, Refused};
 
@@ -28,21 +31,49 @@ pub async fn allows(chain: &Chain, key: &str, subject: Subject) -> bool {
     }
 }
 
-/// Who a call acts for: the platform itself, a service token speaking for the deployment, or one signed-in person
-/// by their account's id. Which a call is, the application reads from its own credentials.
+/// Who a call acts for: a unit that holds the application's rows by the account service's word, or one signed-in
+/// person by their account's id. Which a call is, the application reads off the account service's answer to its
+/// key (`Acting::of_caller`), never off a credential every unit shares.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Acting {
-    Platform,
+    Service,
     Person(i64),
 }
 
 impl Acting {
-    /// The person a call acts for, none for the platform's.
+    /// The person a call acts for, none for a unit's own.
     pub fn person(self) -> Option<i64> {
         match self {
-            Self::Platform => None,
+            Self::Service => None,
             Self::Person(person) => Some(person),
         }
+    }
+
+    /// Who the call whose bearer is `key` acts for, judged by the account service: the unit the key belongs to
+    /// where it holds `relation` on `object`, or, where the call names the person it acts for, that person where
+    /// the unit acts for them and they hold it. None where the account service does not hold the call, a key it
+    /// does not know among them; a service that does not answer is refused as unchecked, so nothing is guessed.
+    pub async fn of_caller(
+        chain: &Chain,
+        key: &str,
+        relation: &str,
+        object: &str,
+        person: Option<i64>,
+    ) -> Result<Option<Self>, Refused> {
+        if !chain.named() {
+            return Err(unchecked());
+        }
+        let acting_for = person.map(|person| format!("user:{person}"));
+        let verdict = chain
+            .check_caller(key, relation, object, acting_for.as_deref())
+            .await
+            .map_err(|_| unchecked())?;
+
+        Ok(match (verdict.holds, person) {
+            (false, _) => None,
+            (true, Some(person)) => Some(Self::Person(person)),
+            (true, None) => Some(Self::Service),
+        })
     }
 }
 
@@ -220,7 +251,7 @@ impl<'a> Reach<'a> {
         &self.scope
     }
 
-    /// Whether the caller writes the unit's rows: the platform's call always does; a person, where the chain answers
+    /// Whether the caller writes the unit's rows: a unit's call always does; a person, where the chain answers
     /// the unit's link of the reach's kind to them as one who writes it, which its heads and those of every unit
     /// above it are. Where the account service does not answer, nothing is guessed and the call is refused.
     pub async fn writes_unit(&mut self, unit: i64) -> Result<bool, Refused> {
@@ -250,7 +281,7 @@ impl<'a> Reach<'a> {
     }
 
     /// Whether the caller reads a row: the list's parameters name it, and it is the caller's own, designated to
-    /// them, or filed under a unit they write; the platform's row is the platform's call's alone.
+    /// them, or filed under a unit they write; the platform's row is a unit's call's alone, and the unit's the account service holds it for.
     pub async fn reads(&mut self, owner: &Owner) -> Result<bool, Refused> {
         if !self.named(owner) {
             return Ok(false);
@@ -263,7 +294,7 @@ impl<'a> Reach<'a> {
         self.owns(owner).await
     }
 
-    /// Whether the caller changes a row: its own person, a head of its unit or of a unit above, and the platform's
+    /// Whether the caller changes a row: its own person, a head of its unit or of a unit above, and a unit's
     /// call; a designation never reaches a change.
     pub async fn writes(&mut self, owner: &Owner) -> Result<bool, Refused> {
         self.owns(owner).await
@@ -315,7 +346,7 @@ impl<'a> Reach<'a> {
     // Whether the row is the caller's by the two-column rule.
     async fn owns(&mut self, owner: &Owner) -> Result<bool, Refused> {
         match (self.acting, owner.account, owner.unit) {
-            (Acting::Platform, ..) => Ok(true),
+            (Acting::Service, ..) => Ok(true),
             (Acting::Person(person), Some(account), _) => Ok(account == person),
             (Acting::Person(_), None, Some(unit)) => self.writes_unit(unit).await,
             (Acting::Person(_), None, None) => Ok(false),

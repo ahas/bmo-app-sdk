@@ -51,9 +51,12 @@
 
 ### The reach over a service's rows
 
-- **A call acts for the platform or for one person,** `Acting`; which one, the service reads from its own
-  credentials. The platform's call reaches every row; a person's call reaches what the rules below give it and
-  nothing else, so a person the chain says nothing of, the superadministrator included, reaches only their own.
+- **A call acts for a unit or for one person,** `Acting`; which one, the service reads off the account service's
+  answer to the key the call carries (`Acting::of_caller`, which asks `POST /callers/check` for the relation the
+  service names on the object it names, naming the person the call acts for where it does), never off a token
+  every unit shares. A unit the account service holds the rows for reaches every row; a person's call reaches what
+  the rules below give it and nothing else, so a person the chain says nothing of, the superadministrator
+  included, reaches only their own. A key the account service does not hold the call for acts for no one.
 - **Whose a row is stands in its two owner columns,** `Owner`: where the account column is set the row is that
   person's own, whatever the unit column says; else, where the unit column is set, it is that unit's; else it is
   the platform's. A row may also name the people it is designated to, as a shared machine names those who use
@@ -120,7 +123,7 @@
 
 ## The health checks
 
-- `health_check` answers ok once the given address answers it 2xx.
+- `health_check` answers ok once the given address answers it 2xx; `health_check_as` asks with a unit's key as the bearer, for a service whose declaration lets that unit read its health.
 - `site_check` also asks the root page of that address's site, so a service that answers
   health but cannot hand a page on through its page server fails, which is what the
   deployment waits to learn. The generated units and the install's health read use the

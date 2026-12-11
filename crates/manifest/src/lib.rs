@@ -93,6 +93,10 @@ pub struct Manifest {
     /// The name the install registers the service port under; `<name>.server` where none.
     #[serde(default)]
     pub port_name: Option<String>,
+    /// The namespace the application's objects stand in at the account service, which its key
+    /// `env/identity/<namespace>.token` names; `name` where none.
+    #[serde(default)]
+    pub namespace: Option<String>,
     /// The folder under the data root holding this application's own data, where the root is
     /// the machine's shared one. Removal takes the folder and never the shared root.
     #[serde(default)]
@@ -404,6 +408,13 @@ impl Manifest {
                 self.name
             ));
         }
+        if let Some(namespace) = &self.namespace
+            && !small_alphabet(namespace)
+        {
+            return Err(format!(
+                "namespace {namespace:?} is not in the small alphabet every reader finds it by"
+            ));
+        }
         if self.env_prefix.is_empty()
             || !self
                 .env_prefix
@@ -570,6 +581,11 @@ impl Manifest {
                 .unwrap_or_else(|| "127.0.0.1".into()),
             self.service_port
         )
+    }
+
+    /// The namespace the application's objects stand in at the account service.
+    pub fn namespace(&self) -> &str {
+        self.namespace.as_deref().unwrap_or(&self.name)
     }
 
     /// The name the install registers the service port under.

@@ -3,7 +3,7 @@
 use axum::Json;
 use axum::Router;
 use axum::routing::get;
-use bmo_app_service::{health_check, site_check};
+use bmo_app_service::{health_check, health_check_as, site_check};
 use tokio::net::TcpListener;
 use tokio::sync::oneshot;
 
@@ -58,4 +58,32 @@ async fn a_check_fails_where_nothing_listens() {
         .await
         .expect_err("nothing answers on the free port");
     assert!(!error.to_string().is_empty(), "the failure names its cause");
+}
+
+#[tokio::test]
+async fn the_check_as_a_unit_carries_its_key_and_fails_where_the_service_refuses_it() {
+    let app = Router::new().route(
+        "/api/health",
+        get(|headers: axum::http::HeaderMap| async move {
+            match headers
+                .get("authorization")
+                .and_then(|value| value.to_str().ok())
+            {
+                Some("Bearer sk-bmo-testbed") => axum::http::StatusCode::OK,
+                _ => axum::http::StatusCode::FORBIDDEN,
+            }
+        }),
+    );
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let url = format!(
+        "http://{}/api/health",
+        listener.local_addr().expect("address")
+    );
+    tokio::spawn(async move { axum::serve(listener, app).await });
+
+    health_check_as(&url, "sk-bmo-testbed")
+        .await
+        .expect("the key is taken");
+    assert!(health_check_as(&url, "sk-bmo-other").await.is_err());
+    assert!(health_check(&url).await.is_err(), "no key is none held");
 }

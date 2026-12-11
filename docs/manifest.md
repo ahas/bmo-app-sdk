@@ -54,6 +54,7 @@ refused.
 | `personal_data_allowed` | array | The addresses the personal-data rule allows; its rows bring the `personal-data` sweep and the `personal_data_allowed` line |
 | `test_setup` | array | Lines the suite runs on a fresh tree before any unit, carried whole into the testbed's `[test] setup` |
 | `port_name` | string | The name the install declaration registers the service port under, where it is not `<name>.server` |
+| `namespace` | string | The namespace the application's objects stand in at the account service, in the small alphabet; it names the key the `identity` step makes, `name` where none |
 | `data_folder` | string | The folder under the data root holding this application's own data, where the data root is the machine's shared one: removal takes that folder and never the root |
 | `holder` | string | The key the service's brain holder set is held by, its `held_by`, in the small alphabet; it holds the one `[[memory]]` row, and the generator writes the set into `deploy/brain-holder.toml`, declared with the brain's `holder declare` once the service is up at every deployment and withdrawn with `holder withdraw` on removal |
 | `extension` | string | The store manifest that stands the service as a built-in extension, `bmo-extension.toml`, the one name it holds beside this manifest (「The store manifest」 below) |
@@ -117,11 +118,14 @@ declaration, `docs/web.md` for the web scaffold, and here for the testbed's step
   typecheck step, the reach probe, the publication of the release's app declaration, and the
   tool's env, placement and registration steps.
 - The **service alone** tests as Cargo only, with no project line and no steps but the settle step
-  below where it names one.
+  below where it names one, and the identity step every family carries.
 - Any family naming `settle` carries it as the first before-flip deploy step, `settle-settings`,
   which runs the application's binary with those words from the release: the install writes a
   settings file only where none stands, so this step is how a deployment brings an existing
   install's settings to what the release reads.
+- Every family carries the before-flip deploy step `identity`, which makes the key the service calls the account
+  service under, `env/identity/<namespace>.token` of the data root, by the testbed's `identity` verb; a key that
+  stands is left as it is, so the step is the same at every deployment.
 
 `bmo-app-declare --check bmo-app.toml` writes nothing and exits nonzero naming every reading
 the manifest no longer stands for; a job that edits a manifest regenerates and commits in the

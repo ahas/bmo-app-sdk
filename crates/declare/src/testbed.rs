@@ -248,6 +248,20 @@ pub(crate) fn render_deploy(m: &Manifest) -> String {
 pub const HOLDER_FILE: &str = "deploy/brain-holder.toml";
 
 fn render_deploy_steps(m: &Manifest) -> String {
+    let mut out = render_family_steps(m);
+    let _ = write!(
+        out,
+        "\n# The key the service calls the account service under, made once and left as it stands.\n{}",
+        deploy_step(
+            "identity",
+            "before-flip",
+            &quote(&format!("bmo-testbed identity {}", m.namespace()))
+        )
+    );
+    out
+}
+
+fn render_family_steps(m: &Manifest) -> String {
     let mut out = String::from(
         "\n# The service's deploy tree and its data, kept apart from every release.\n[deploy]\n",
     );
