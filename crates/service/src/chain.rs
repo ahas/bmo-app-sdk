@@ -281,7 +281,8 @@ impl<'a> Reach<'a> {
     }
 
     /// Whether the caller reads a row: the list's parameters name it, and it is the caller's own, designated to
-    /// them, or filed under a unit they write; the platform's row is a unit's call's alone, and the unit's the account service holds it for.
+    /// them, or filed under a unit they write. The platform's row is read by a unit's call alone, one of a unit the
+    /// account service holds the rows for.
     pub async fn reads(&mut self, owner: &Owner) -> Result<bool, Refused> {
         if !self.named(owner) {
             return Ok(false);
