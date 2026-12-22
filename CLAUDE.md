@@ -40,8 +40,8 @@ These rules hold every change to this repository.
 ## Layout
 
 - Tests live in each crate's `tests/` directory, never beside the code.
-- The text every application's files are made of stands in `templates/`; the generator assembles
-  the two declaration TOMLs in code and hands out everything else as a template reading.
+- The text of the removal script, the web check and the web defaults stands in `templates/`; the
+  generator assembles the declaration TOMLs and the units in code.
 
 ## The stages of a change
 

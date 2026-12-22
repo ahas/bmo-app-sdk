@@ -52,8 +52,6 @@ PAGES_PORT=${PAGES_PORT:-$((PORT + 1))}
 DEV_PORT=${DEV_PORT:-$((PORT - 4000))}
 DESCRIPTION=${DESCRIPTION:-"$NAME, a BMO application"}
 
-# The web half stands only when a public url is named; a service-only application says none.
-
 mkdir -p "$TARGET/src" "$TARGET/docs" "$TARGET/tests" "$TARGET/scripts"
 TARGET_ABS=$(CDPATH= cd -- "$TARGET" && pwd)
 
@@ -173,8 +171,6 @@ cat >"$TARGET/.gitignore" <<EOF
 .claude/
 EOF
 
-# The service skeleton comes by a path beside the application; git init before generating so
-# paths read as siblings.
 git init -q -b main "$TARGET"
 
 # Generate the declarations. The build of the generator runs in the SDK's own checkout.

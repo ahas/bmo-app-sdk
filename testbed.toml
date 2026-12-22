@@ -28,8 +28,7 @@ binaries = ["bmo-app"]
 # The repository runs no service, so the deployment starts no unit. What it deploys is the
 # one command it lends the machine.
 [deploy]
-# Its own root, apart from the SDK tree an application's deployment lays at ~/.local/share/bmo-app-sdk
-# for its build to read by a path (docs/app-command.md, 「How it reaches a machine」).
+# Its own root, named for the command (docs/app-command.md, 「How it reaches a machine」).
 root = "~/.local/share/bmo-app"
 data_root = "~/.local/share/bmo/data"
 units = []

@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use bmo_app_declare::{Check, Writing, check_readings, write_readings};
+use bmo_app_declare::answer_readings;
 use clap::Parser;
 
 #[derive(Parser)]
@@ -22,31 +22,5 @@ struct Cli {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    if cli.check {
-        return match check_readings(&cli.manifest) {
-            Check::InStep => ExitCode::SUCCESS,
-            Check::OutOfStep(off) => {
-                for line in off {
-                    println!("{line}");
-                }
-                ExitCode::FAILURE
-            }
-            Check::Refused(reason) => {
-                eprintln!("bmo-app-declare: {reason}");
-                ExitCode::FAILURE
-            }
-        };
-    }
-    match write_readings(&cli.manifest) {
-        Writing::Written(name) => {
-            println!("bmo-app-declare: wrote the declarations of {name}");
-            ExitCode::SUCCESS
-        }
-        Writing::Refused(reasons) => {
-            for reason in reasons {
-                eprintln!("bmo-app-declare: {reason}");
-            }
-            ExitCode::FAILURE
-        }
-    }
+    answer_readings("bmo-app-declare", &cli.manifest, cli.check)
 }

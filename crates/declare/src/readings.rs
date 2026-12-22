@@ -1,6 +1,7 @@
 //! The readings on disk: read a manifest, check the files beside it stand as it renders them, or write them.
 
 use std::path::{Path, PathBuf};
+use std::process::ExitCode;
 
 use crate::*;
 
@@ -82,6 +83,35 @@ pub fn write_readings(path: &Path) -> Writing {
     } else {
         Writing::Refused(refused)
     }
+}
+
+/// Writes the readings of the manifest at `path`, or with `check` says which are out of step, answering as the
+/// command named `command` does: what it says on its streams and the code it exits with.
+pub fn answer_readings(command: &str, path: &Path, check: bool) -> ExitCode {
+    let refusals = if check {
+        match check_readings(path) {
+            Check::InStep => return ExitCode::SUCCESS,
+            Check::OutOfStep(off) => {
+                for line in off {
+                    println!("{line}");
+                }
+                return ExitCode::FAILURE;
+            }
+            Check::Refused(reason) => vec![reason],
+        }
+    } else {
+        match write_readings(path) {
+            Writing::Written(name) => {
+                println!("{command}: wrote the declarations of {name}");
+                return ExitCode::SUCCESS;
+            }
+            Writing::Refused(reasons) => reasons,
+        }
+    };
+    for reason in refusals {
+        eprintln!("{command}: {reason}");
+    }
+    ExitCode::FAILURE
 }
 
 // The store manifest the manifest names, where it does not stand beside it: the deployment would declare

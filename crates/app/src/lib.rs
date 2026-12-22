@@ -4,8 +4,8 @@
 //! applications are read from its checkout register and the manifests standing there, never
 //! from a list kept here.
 
-pub mod register;
-pub mod verbs;
+mod register;
+mod verbs;
 
 use std::ffi::OsString;
 use std::path::PathBuf;

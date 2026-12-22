@@ -57,7 +57,7 @@ flowchart TD
 | `crates/service` | The library `bmo-app-service`: the runtime devices every service takes, which are the answer envelope, the refusal and the notice, the delegation chain's reach with its default refusal, the five-verb frame with its patch, the branch running work takes and the serving loop that stops by it, and the health verb's checks (`docs/service.md`) |
 | `crates/transport` | The library `bmo-app-transport`: the road under a call between units, the socket a unit answers beside its port and the client that takes it, and the one opening of a path a caller names (`docs/transport.md`). The skeleton serves through it, and a published client takes it alone, so a caller needs none of the skeleton to travel a socket |
 | `crates/app` | The unit command `bmo-app`: the `bmo app` verbs that front the scaffold and the generator from one place (`docs/app-command.md`) |
-| `templates/` | The text every application's units, removal script, web check and web defaults are made of |
+| `templates/` | The text every application's removal script, web check and web defaults are made of |
 | `bin/` | The scaffold that stands a new application up, and the generator build (`README.md`) |
 
 ## What stays each application's own

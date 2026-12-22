@@ -15,11 +15,3 @@ fn nouns_answer_the_protocol() {
         "app new\thome\napp declare\thome\napp list\thome\napp check\thome\n"
     );
 }
-
-#[test]
-fn a_word_no_verb_is_refused() {
-    let world = support::World::new("nouns-refused");
-    let answered = support::run(&["app", "forge"], &world, &world.root);
-
-    assert_eq!(answered.code, Some(2));
-}

@@ -7,15 +7,6 @@ use std::path::{Path, PathBuf};
 
 use bmo_app_manifest::MANIFEST;
 
-/// What the register answers.
-pub enum Register {
-    /// Every checkout it names, resolved to where each stands, in the order named.
-    Checkouts(Vec<PathBuf>),
-    /// The register does not read: the reason, worded for a person. A register that stands
-    /// nowhere holds no checkouts and answers `Checkouts` empty.
-    Refused(String),
-}
-
 /// One application this machine carries.
 pub struct Application {
     /// The name its manifest gives it.
@@ -26,12 +17,10 @@ pub struct Application {
     pub manifest: PathBuf,
 }
 
-/// What reading a registered checkout answers about the application it may carry.
+/// What a manifest standing in a registered checkout answers.
 pub enum Found {
     /// A manifest stands there and reads.
     Application(Application),
-    /// No manifest stands there: not an application.
-    NotAnApplication,
     /// A manifest stands there and does not read.
     Unread { checkout: PathBuf, reason: String },
 }
@@ -52,31 +41,22 @@ fn path() -> Result<PathBuf, String> {
     Ok(data_root()?.join("testbed").join("checkouts.toml"))
 }
 
-/// Reads the register: the checkouts it names, or why it does not read.
-pub fn read() -> Register {
-    let file = match path() {
-        Ok(file) => file,
-        Err(reason) => return Register::Refused(reason),
-    };
+/// Reads the register: every checkout it names, resolved to where each stands, in the order named, or why
+/// it does not read, worded for a person. A register that stands nowhere holds no checkouts.
+pub fn read() -> Result<Vec<PathBuf>, String> {
+    let file = path()?;
     let text = match std::fs::read_to_string(&file) {
         Ok(text) => text,
-        Err(why) if why.kind() == std::io::ErrorKind::NotFound => {
-            return Register::Checkouts(Vec::new());
-        }
-        Err(why) => return Register::Refused(format!("cannot read {}: {why}", file.display())),
+        Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(why) => return Err(format!("cannot read {}: {why}", file.display())),
     };
-    let document: toml::Table = match text.parse() {
-        Ok(document) => document,
-        Err(why) => return Register::Refused(format!("{}: {why}", file.display())),
-    };
+    let document: toml::Table = text
+        .parse()
+        .map_err(|why| format!("{}: {why}", file.display()))?;
     let entries = match document.get("checkouts") {
         Some(toml::Value::Array(entries)) => entries,
-        Some(_) => {
-            return Register::Refused(format!("{}: `checkouts` is not a list", file.display()));
-        }
-        None => {
-            return Register::Refused(format!("{}: no `checkouts` list stands", file.display()));
-        }
+        Some(_) => return Err(format!("{}: `checkouts` is not a list", file.display())),
+        None => return Err(format!("{}: no `checkouts` list stands", file.display())),
     };
     let mut resolved = Vec::new();
     for (place, entry) in entries.iter().enumerate() {
@@ -86,25 +66,25 @@ pub fn read() -> Register {
             _ => None,
         };
         let Some(given) = given else {
-            return Register::Refused(format!(
+            return Err(format!(
                 "{}: checkout {} names no path",
                 file.display(),
                 place + 1
             ));
         };
-        match resolve(given, &file) {
-            Ok(checkout) => resolved.push(checkout),
-            Err(reason) => return Register::Refused(format!("{}: {reason}", file.display())),
-        }
+        let checkout =
+            resolve(given, &file).map_err(|reason| format!("{}: {reason}", file.display()))?;
+        resolved.push(checkout);
     }
-    Register::Checkouts(resolved)
+    Ok(resolved)
 }
 
-/// What the checkout at `checkout` answers about the application it carries.
-pub fn application(checkout: &Path) -> Found {
+/// What the checkout at `checkout` answers about the application it carries: none where no manifest
+/// stands there.
+pub fn application(checkout: &Path) -> Option<Found> {
     let manifest = checkout.join(MANIFEST);
     if !manifest.is_file() {
-        return Found::NotAnApplication;
+        return None;
     }
     let unread = |reason| Found::Unread {
         checkout: checkout.to_path_buf(),
@@ -112,65 +92,54 @@ pub fn application(checkout: &Path) -> Found {
     };
     let declared = match bmo_app_declare::read_manifest(&manifest) {
         Ok(declared) => declared,
-        Err(reason) => return unread(reason),
+        Err(reason) => return Some(unread(reason)),
     };
     let named = match declared.checkout.as_deref().map(expand).transpose() {
         Ok(named) => named,
-        Err(reason) => return unread(format!("{}: {reason}", manifest.display())),
+        Err(reason) => return Some(unread(format!("{}: {reason}", manifest.display()))),
     };
-    Found::Application(Application {
+    Some(Found::Application(Application {
         name: declared.name,
         checkout: named.unwrap_or_else(|| checkout.to_path_buf()),
         manifest,
-    })
+    }))
 }
 
 /// Every application, and every manifest that does not read, among the register's checkouts,
 /// in register order; the reason the register does not read where it does not.
 pub fn carried() -> Result<Vec<Found>, String> {
-    match read() {
-        Register::Checkouts(checkouts) => Ok(checkouts
-            .iter()
-            .map(|checkout| application(checkout))
-            .filter(|found| !matches!(found, Found::NotAnApplication))
-            .collect()),
-        Register::Refused(reason) => Err(reason),
-    }
+    Ok(read()?
+        .iter()
+        .filter_map(|checkout| application(checkout))
+        .collect())
 }
 
 /// The application named `wanted`, among the register's checkouts.
 pub fn lookup(wanted: &str) -> Result<Application, Search> {
-    match read() {
-        Register::Checkouts(checkouts) => checkouts
-            .iter()
-            .find_map(|checkout| match application(checkout) {
-                Found::Application(found) if found.name == wanted => Some(found),
-                _ => None,
-            })
-            .ok_or(Search::NotFound),
-        Register::Refused(reason) => Err(Search::Refused(reason)),
-    }
+    read()
+        .map_err(Search::Refused)?
+        .iter()
+        .find_map(|checkout| match application(checkout) {
+            Some(Found::Application(found)) if found.name == wanted => Some(found),
+            _ => None,
+        })
+        .ok_or(Search::NotFound)
 }
 
 // A path the register names: `~/` reads under the home, an absolute path stands as given,
 // and anything else beside the register file.
 fn resolve(given: &str, register: &Path) -> Result<PathBuf, String> {
-    if let Some(rest) = given.strip_prefix("~/") {
-        return Ok(home()?.join(rest));
-    }
-    let path = PathBuf::from(given);
-    if path.is_absolute() {
-        return Ok(path);
-    }
-    match register.parent() {
-        Some(folder) => Ok(folder.join(path)),
-        None => Ok(path),
-    }
+    let path = expand(given)?;
+    Ok(match register.parent() {
+        // Joining an absolute path answers that path.
+        Some(folder) => folder.join(path),
+        None => path,
+    })
 }
 
-/// A path a manifest names: `~/` reads under the home, and refuses where `HOME` is not set;
+/// A path a manifest or the register names: `~/` reads under the home, and refuses where `HOME` is not set;
 /// anything else stands as written.
-pub fn expand(given: &str) -> Result<PathBuf, String> {
+fn expand(given: &str) -> Result<PathBuf, String> {
     match given.strip_prefix("~/") {
         Some(rest) => Ok(home()?.join(rest)),
         None => Ok(PathBuf::from(given)),

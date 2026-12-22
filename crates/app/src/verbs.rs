@@ -6,10 +6,10 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
-use bmo_app_declare::{Check, Writing, check_readings, write_readings};
+use bmo_app_declare::{Check, answer_readings, check_readings};
 use bmo_app_manifest::MANIFEST;
 
-use crate::register::{self, Application, Found, Register, Search};
+use crate::register::{self, Application, Found, Search};
 
 /// The scaffold script, standing in this repository's checkout.
 const SCAFFOLD: &str = "bin/new-app.sh";
@@ -88,33 +88,7 @@ pub fn declare(name: Option<&str>, check: bool) -> ExitCode {
             }
         },
     };
-    if check {
-        return match check_readings(&manifest) {
-            Check::InStep => ExitCode::SUCCESS,
-            Check::OutOfStep(off) => {
-                for line in off {
-                    println!("{line}");
-                }
-                ExitCode::FAILURE
-            }
-            Check::Refused(reason) => {
-                eprintln!("bmo app declare: {reason}");
-                ExitCode::FAILURE
-            }
-        };
-    }
-    match write_readings(&manifest) {
-        Writing::Written(written) => {
-            println!("bmo app declare: wrote the declarations of {written}");
-            ExitCode::SUCCESS
-        }
-        Writing::Refused(reasons) => {
-            for reason in reasons {
-                eprintln!("bmo app declare: {reason}");
-            }
-            ExitCode::FAILURE
-        }
-    }
+    answer_readings("bmo app declare", &manifest, check)
 }
 
 /// The applications this machine carries, one a line: name, checkout, and whether its
@@ -149,7 +123,6 @@ pub fn list() -> ExitCode {
                     application.checkout.display()
                 );
             }
-            Found::NotAnApplication => {}
         }
     }
     ExitCode::SUCCESS
@@ -191,7 +164,6 @@ pub fn check(name: Option<&str>) -> ExitCode {
                 failed = true;
             }
             Found::Application(application) => failed |= check_one(&application),
-            Found::NotAnApplication => {}
         }
     }
     if failed {
@@ -256,12 +228,10 @@ fn find_sdk() -> Option<PathBuf> {
             return Some(given);
         }
     }
-    match register::read() {
-        Register::Checkouts(checkouts) => checkouts
-            .into_iter()
-            .find(|checkout| carries_scaffold(checkout)),
-        Register::Refused(_) => None,
-    }
+    register::read()
+        .ok()?
+        .into_iter()
+        .find(|checkout| carries_scaffold(checkout))
 }
 
 fn carries_scaffold(checkout: &Path) -> bool {

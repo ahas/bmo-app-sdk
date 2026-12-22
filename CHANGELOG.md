@@ -5,6 +5,16 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## Unreleased
 
+### Removed
+
+- From `bmo-app-service`: `serve` and `serve_until` (`serve_as` and `serve_as_until` serve),
+  `health_check_as`, `CodeProblem` and `code_problem`, `Problem` and `problem`, `RESUME_GRACE`,
+  `flag`, `units_of`, and the re-exports `Bound`, `Serving` and `serving` of the transport.
+- From `bmo-app-transport`: `Serving::socket_paths` and `Standing::path`.
+- From `bmo-app-manifest`: `Manifest::holds`, `RunningWork::word`, `default_bundle`, and
+  `home_paths`, in whose place stand `deploy_home` and `data_home`.
+- From `bmo-app`: the public modules `register` and `verbs`; the library answers through `run`.
+
 ### Changes
 
 - No value stands in for one that is missing: the `app` command refuses a register no variable
