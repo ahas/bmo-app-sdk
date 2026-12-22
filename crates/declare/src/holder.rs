@@ -5,6 +5,9 @@ use std::fmt::Write as _;
 
 use crate::*;
 
+/// The file a holder's set stands in, in the repository and in every release.
+pub const HOLDER_FILE: &str = "deploy/brain-holder.toml";
+
 /// The holder set, where the manifest names a holder: its key and its one row.
 pub(crate) fn render_holder(m: &Manifest) -> Option<String> {
     let holder = m.holder.as_deref()?;

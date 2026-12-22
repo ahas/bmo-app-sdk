@@ -4,7 +4,6 @@ use crate::*;
 
 pub(crate) fn render_app_defaults(m: &Manifest, web: &Web) -> String {
     include_str!("../../../templates/app-defaults.mjs")
-        .replace("@@name@@", &m.name)
         .replace("@@public_url@@", m.web_public_url())
         .replace(
             "@@api_base@@",

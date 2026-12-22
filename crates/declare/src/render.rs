@@ -16,56 +16,51 @@ pub(crate) const GENERATED_HEAD: &str = concat!(
     "# Change the manifest and run `bmo-app-declare bmo-app.toml` again; do not hand-edit this file.\n",
 );
 
+impl Generated {
+    fn file(path: impl Into<String>, content: impl Into<String>) -> Self {
+        Self {
+            path: path.into(),
+            content: content.into(),
+            executable: false,
+        }
+    }
+
+    fn script(path: impl Into<String>, content: impl Into<String>) -> Self {
+        Self {
+            executable: true,
+            ..Self::file(path, content)
+        }
+    }
+}
+
 /// Every file the manifest stands for, in the order they are written.
 pub fn render(manifest: &Manifest) -> Vec<Generated> {
     let mut files = vec![
-        Generated {
-            path: "testbed.toml".into(),
-            content: render_testbed(manifest),
-            executable: false,
-        },
-        Generated {
-            path: "install.toml".into(),
-            content: render_install(manifest),
-            executable: false,
-        },
-        Generated {
-            path: format!("deploy/{}", manifest.service_unit()),
-            content: render_service_unit(manifest),
-            executable: false,
-        },
-        Generated {
-            path: "scripts/remove.sh".into(),
-            content: render_remove(manifest),
-            executable: true,
-        },
+        Generated::file("testbed.toml", render_testbed(manifest)),
+        Generated::file("install.toml", render_install(manifest)),
+        Generated::file(
+            format!("deploy/{}", manifest.service_unit()),
+            render_service_unit(manifest),
+        ),
+        Generated::script("scripts/remove.sh", render_remove(manifest)),
     ];
     if let Some(holder) = render_holder(manifest) {
-        files.push(Generated {
-            path: HOLDER_FILE.into(),
-            content: holder,
-            executable: false,
-        });
+        files.push(Generated::file(HOLDER_FILE, holder));
     }
     if let Some(web) = &manifest.web {
-        files.push(Generated {
-            path: format!(
-                "deploy/{}",
-                manifest.pages_unit().expect("a web app has a pages unit")
-            ),
-            content: render_pages_unit(manifest, web),
-            executable: false,
-        });
-        files.push(Generated {
-            path: "web/scripts/check.sh".into(),
-            content: include_str!("../../../templates/web-check.sh").into(),
-            executable: true,
-        });
-        files.push(Generated {
-            path: "web/app-defaults.mjs".into(),
-            content: render_app_defaults(manifest, web),
-            executable: false,
-        });
+        let pages = manifest.pages_unit().expect("a web app has a pages unit");
+        files.push(Generated::file(
+            format!("deploy/{pages}"),
+            render_pages_unit(manifest, web),
+        ));
+        files.push(Generated::script(
+            "web/scripts/check.sh",
+            include_str!("../../../templates/web-check.sh"),
+        ));
+        files.push(Generated::file(
+            "web/app-defaults.mjs",
+            render_app_defaults(manifest, web),
+        ));
     }
     files
 }

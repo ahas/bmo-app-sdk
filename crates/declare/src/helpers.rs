@@ -27,6 +27,14 @@ pub(crate) fn build_step(id: &str, dir: &str, lane: Option<&str>, command: &str)
     out
 }
 
+/// The release being built's folder `folder`, as a step run in the build tree names it: the release stands
+/// beside that tree under the first twelve hex digits of the commit.
+pub(crate) fn release_folder(folder: &str) -> String {
+    format!(
+        "$(git rev-parse --show-toplevel)/../deploy-releases/$(git rev-parse HEAD | cut -c1-12)/{folder}"
+    )
+}
+
 /// A step command that is a shell script, kept literal so the text travels as written.
 pub(crate) fn script_command(lines: &[&str]) -> String {
     format!("'''\n{}\n'''", lines.join("\n"))

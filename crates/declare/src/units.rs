@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 use crate::*;
 
 pub(crate) fn render_service_unit(m: &Manifest) -> String {
-    let (deploy_home, _) = m.home_paths();
+    let deploy_home = m.deploy_home();
     let mut out = format!(
         "# Generated from bmo-app.toml by bmo-app-sdk's bmo-app-declare.\n\
          # The {name} service, run from its deploy tree.\n\
@@ -33,29 +33,23 @@ pub(crate) fn render_service_unit(m: &Manifest) -> String {
         out,
         "\n[Service]\nType=simple\nWorkingDirectory={deploy_home}/deploy\n",
     );
-    match m.family() {
-        Family::Web(web) => {
-            let _ = write!(
-                out,
-                "Environment={prefix}_LISTEN={listen}\nEnvironment={prefix}_DATA_DIR={data}\n\
-                 Environment={prefix}_SITE_DIR={deploy_home}/deploy/site/public\n\
-                 Environment={prefix}_PAGES_URL=http://127.0.0.1:{pages}\n\
-                 Environment={prefix}_PUBLIC_URL={public}\n",
-                listen = m.listen(),
-                data = m.data_root.replace("~/", "%h/"),
-                pages = web.pages_port,
-                public = m.web_public_url(),
-            );
-        }
-        Family::Plain => {
-            let _ = write!(
-                out,
-                "Environment={prefix}_LISTEN={listen}\nEnvironment={prefix}_DATA_DIR={data}\n",
-                listen = m.listen(),
-                data = m.data_root.replace("~/", "%h/"),
-            );
-        }
-        Family::Console(_) => {}
+    if !matches!(m.family(), Family::Console(_)) {
+        let _ = write!(
+            out,
+            "Environment={prefix}_LISTEN={listen}\nEnvironment={prefix}_DATA_DIR={data}\n",
+            listen = m.listen(),
+            data = m.data_home(),
+        );
+    }
+    if let Family::Web(web) = m.family() {
+        let _ = write!(
+            out,
+            "Environment={prefix}_SITE_DIR={deploy_home}/deploy/site/public\n\
+             Environment={prefix}_PAGES_URL=http://127.0.0.1:{pages}\n\
+             Environment={prefix}_PUBLIC_URL={public}\n",
+            pages = web.pages_port,
+            public = m.web_public_url(),
+        );
     }
     out.push_str(&m.env_lines(&m.service_env));
     let _ = write!(
@@ -74,7 +68,7 @@ pub(crate) fn render_service_unit(m: &Manifest) -> String {
 }
 
 pub(crate) fn render_pages_unit(m: &Manifest, web: &Web) -> String {
-    let (deploy_home, _) = m.home_paths();
+    let deploy_home = m.deploy_home();
     let mut out = format!(
         "# Generated from bmo-app.toml by bmo-app-sdk's bmo-app-declare.\n\
          # The {name} page server: the web app rendered on the server, run by Bun on the loopback,\n\
