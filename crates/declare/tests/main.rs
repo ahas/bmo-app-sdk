@@ -1,4 +1,9 @@
-//! The crate's integration tests, one module a file.
+//! The crate's integration tests, one module a reading of the generator's.
 
-mod extension;
-mod generate;
+mod install;
+mod manifest;
+mod readings;
+mod removal;
+mod support;
+mod testbed;
+mod units;
