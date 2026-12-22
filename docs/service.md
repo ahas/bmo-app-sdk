@@ -84,6 +84,16 @@
   did not name. A body or a query out of the noun's shape is a `400` refusal in the same body.
 - **A change says its branch:** `set` answers the row as it stands with `runningWork` beside it (「Running work」).
 
+## What attaches
+
+- Where `BMO_ATTACH_MANIFEST` names a manifest with an `[attach]` table, `serve_as` and
+  `serve_as_until` state the attachment beside serving (`docs/attach.md`): the listener's address, a
+  listener on every address stated as the loopback's, the account service of `env/web.env` and the
+  namespace's key, both of `BMO_DATA_DIR` or the machine's data root. The call is made again while the
+  account service does not answer and ends with the service; a refusal, a missing key or a manifest
+  that does not read is said once in the journal, and the service serves all the same. A machine that
+  names no account service states nothing.
+
 ## Running work
 
 - **Every change that meets running work takes one of three branches,** `RunningWork`: run to the end, the
@@ -143,9 +153,10 @@ application follows them or names its own in its manifest's `service_env`.
 
 ## The shape of a console application's unit
 
-- **The unit sets no environment of its own:** a console application reads its settings from
+- **The unit sets no setting of its own:** a console application reads its settings from
   files (the release's `settings.toml` and the deployed settings the data root links beside
-  it), so its generated unit carries only the extra lines its manifest names.
+  it), so its generated unit carries only the extra lines its manifest names, and
+  `BMO_ATTACH_MANIFEST` where it attaches.
 - **It does not start without its deployed settings:** the unit is conditioned on the file
   the manifest's first `[[settings]]` names under the data root.
 - **Its stop keeps the manifest's branch,** as every family's unit does: where running work

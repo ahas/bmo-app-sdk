@@ -89,3 +89,33 @@ fn a_console_removal_takes_its_own_folder_of_the_shared_root_alone() {
         assert!(calls.lines().any(|line| line == call), "{call}: {calls}");
     }
 }
+
+#[test]
+fn a_removal_withdraws_the_attachment_before_the_data_goes() {
+    let machine = Machine::new("attach");
+    let accounts = machine.file(".local/share/bmo/data/env/web.env");
+    std::fs::write(
+        &accounts,
+        "WEB_ADDRESS=http://127.0.0.1:9\nWEB_TOKEN=server-token\n",
+    )
+    .expect("the accounts file");
+    let manifest =
+        format!("{CONSOLE_MANIFEST}\n[attach]\nname = {{ en = \"QA\" }}\nicon = \"i-qa\"\n");
+
+    let removed = machine.remove(&manifest, &["--yes", "--purge-data"]);
+
+    assert!(removed.status.success(), "{removed:?}");
+    let calls = machine.calls();
+    let at = |word: &str| calls.lines().position(|line| line.contains(word));
+    let (down, withdrawn) = (
+        at("disable --now qa-console.service"),
+        at("-X DELETE http://127.0.0.1:9/attachments/qa-console"),
+    );
+    assert!(down.is_some() && withdrawn > down, "{calls}");
+    assert!(!calls.contains("server-token"), "{calls}");
+    assert!(!String::from_utf8_lossy(&removed.stdout).contains("server-token"));
+    assert_eq!(
+        machine.input(),
+        "header = \"Authorization: Bearer server-token\"\n"
+    );
+}

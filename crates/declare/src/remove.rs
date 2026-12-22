@@ -3,7 +3,12 @@
 use crate::*;
 
 pub(crate) fn render_remove(m: &Manifest) -> String {
+    let withdraw = m.attach.as_ref().map_or_else(String::new, |_| {
+        include_str!("../../../templates/remove-attachment.sh")
+            .replace("@@namespace@@", m.namespace())
+    });
     include_str!("../../../templates/remove.sh")
+        .replace("@@withdraw@@\n", &withdraw)
         .replace("@@name@@", &m.name)
         .replace("@@units@@", &m.units_line())
         .replace(

@@ -29,6 +29,9 @@
   dependency is the Rust crate, which the testbed lays by name from the machine's checkout
   register.
 
+- **A service plugs in by saying what it is.** What it offers others is stated to the account
+  service at start and followed by revision (`docs/attach.md`), so nothing central names it.
+
 ## The pieces
 
 ```mermaid
@@ -36,6 +39,8 @@ flowchart TD
   M[bmo-app.toml, the application's one manifest] --> F[bmo-app-manifest, the manifest's model]
   F --> D[bmo-app-declare, the generator]
   F --> S
+  F --> A2[bmo-app-attach, the contract's client]
+  A2 --> S
   F --> C
   D --> T[testbed.toml]
   D --> I[install.toml]
@@ -55,6 +60,7 @@ flowchart TD
 | `crates/manifest` | The library `bmo-app-manifest`: the manifest's model and its checks, read by the generator, the skeleton and the command alike, so none of them reads the manifest apart (`docs/manifest.md`) |
 | `crates/declare` | The generator binary `bmo-app-declare`: reads a manifest, writes or checks its readings; its library holds the readings' read, check and write, and one renderer a reading (the testbed declaration, the install declaration, the systemd units, the brain holder set, the web scaffold's defaults and the removal script), each a module of its own |
 | `crates/service` | The library `bmo-app-service`: the runtime devices every service takes, which are the answer envelope, the refusal and the notice, the delegation chain's reach with its default refusal, the five-verb frame with its patch, the branch running work takes and the serving loop that stops by it, and the health verb's checks (`docs/service.md`) |
+| `crates/attach` | The library `bmo-app-attach`: the client of what attaches, which states and withdraws an attachment, reads the list, writes and reads owner records and follows them (`docs/attach.md`); a service takes it alone, as it takes the transport |
 | `crates/transport` | The library `bmo-app-transport`: the road under a call between units, the socket a unit answers beside its port and the client that takes it, and the one opening of a path a caller names (`docs/transport.md`). The skeleton serves through it, and a published client takes it alone, so a caller needs none of the skeleton to travel a socket |
 | `crates/app` | The unit command `bmo-app`: the `bmo app` verbs that front the scaffold and the generator from one place (`docs/app-command.md`) |
 | `templates/` | The text every application's removal script, web check and web defaults are made of |
@@ -90,8 +96,9 @@ fills; the service names only what is its own.
 
 ## Boundaries
 
-- Each crate stands on registry crates and on its siblings here; the skeleton takes the one base
-  library `bmo-chain`, the delegation chain's client.
+- Each crate stands on registry crates and on its siblings here; the skeleton and the attach
+  client take the one base library `bmo-chain`, the delegation chain's client, and the attach
+  client takes nothing of the skeleton.
 - The generator writes text and imports nothing from the skeleton; the two share the manifest's
   model, the manifest crate.
 - This repository installs no service and deploys none of its own: like every base library,

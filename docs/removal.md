@@ -16,26 +16,30 @@
 1. **The units go down:** each user unit named in the manifest's readings is disabled and
    stopped, then its file taken from the user's systemd folder, and the service manager is
    told.
-2. **The registrations go:** the agency's repository row for the application is removed (an
+2. **The attachment is withdrawn** where the manifest states `[attach]`, once the units are down so
+   none states it again: `DELETE /attachments/{namespace}` on the account service of `env/web.env`,
+   its token handed to the request on standard input and never in a command line. A machine that
+   names no account service passes.
+3. **The registrations go:** the agency's repository row for the application is removed (an
    application with no row, or a row some job still holds a checkout of, is said, not
    forced), and the application's line is taken out of the machine's checkout register by
    the checkout path the manifest declares, or by its name where none is declared.
-3. **The tool goes where the application registered one:** a hosted tool is taken out of the
+4. **The tool goes where the application registered one:** a hosted tool is taken out of the
    tool host's registry by that host's own verb before its placed folder is taken with the
    tree; an application with no tool has nothing here.
    Where the manifest names a `holder`, its set is withdrawn from the brain by the brain's own
    `holder withdraw`; a machine with no brain has nothing here.
-4. **The deploy tree goes:** the releases, the build marks and the deploy link under the
+5. **The deploy tree goes:** the releases, the build marks and the deploy link under the
    declared deploy root and nowhere else. The removal refuses a root that stands outside the
    home's share folder and outside `/srv/`, and refuses an empty one, so the paths it may
    take are exactly the paths a manifest may declare.
-5. **The data stays or goes:** the data root is kept by default. With `--purge-data` an
+6. **The data stays or goes:** the data root is kept by default. With `--purge-data` an
    application whose `data_folder` is set loses that folder under the root and nothing else,
    and the removal refuses to take a whole data root that is the machine's shared one, so a
    console application can never stand as if it owned every service's data. An application
    with a data root of its own and no folder loses that root, under the same guard as the
    deploy tree.
-6. **The machine's edges are the application's own document's:** the proxy host, DNS row and
+7. **The machine's edges are the application's own document's:** the proxy host, DNS row and
    firewall rule that fronted it are removed by the steps its own deploy document states,
    since those belong to that application's machine facts, not to the base.
 

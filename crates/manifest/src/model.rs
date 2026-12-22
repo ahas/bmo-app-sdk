@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// The manifest file's name at a repository's root.
 pub const MANIFEST: &str = "bmo-app.toml";
@@ -68,6 +68,9 @@ pub struct Manifest {
     /// The release a person's machine runs, packed as an artifact, where the application ships one.
     #[serde(default)]
     pub artifact: Option<Artifact>,
+    /// What the service tells the account service it offers, where it plugs in (docs/attach.md).
+    #[serde(default)]
+    pub attach: Option<Offer>,
     /// What running work does when the application is replaced: run to the end where none is named.
     #[serde(default)]
     pub running_work: RunningWork,
@@ -362,4 +365,29 @@ pub enum Family<'a> {
     Web(&'a Web),
     Console(&'a Console),
     Plain,
+}
+
+/// What a service offers, as its attachment states it beside its address (docs/attach.md).
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Offer {
+    /// The service's name by language.
+    pub name: BTreeMap<String, String>,
+    pub icon: String,
+    /// The kinds of thing others may link to.
+    #[serde(default)]
+    pub links: Vec<LinkKind>,
+}
+
+/// One kind a service lets others link to.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LinkKind {
+    pub kind: String,
+    /// The kind's name by language.
+    pub name: BTreeMap<String, String>,
+    pub icon: String,
+    /// Whether it asks for a tab of its own.
+    #[serde(default)]
+    pub tab: bool,
 }

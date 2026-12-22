@@ -164,7 +164,7 @@ impl Machine {
         let machine = Self {
             root: Scratch::new(name),
         };
-        for command in ["systemctl", "bmo"] {
+        for command in ["systemctl", "bmo", "curl"] {
             machine.stand_in(&machine.root.path().join("bin").join(command));
         }
         std::fs::create_dir_all(machine.home()).expect("a scratch home");
@@ -197,6 +197,11 @@ impl Machine {
     /// The stand-ins' calls since the machine was made, one a line.
     pub fn calls(&self) -> String {
         std::fs::read_to_string(self.root.path().join("calls")).unwrap_or_default()
+    }
+
+    /// What the stand-ins were handed on standard input.
+    pub fn input(&self) -> String {
+        std::fs::read_to_string(self.root.path().join("calls.input")).unwrap_or_default()
     }
 
     /// `sh` with `args`, standing in the home.

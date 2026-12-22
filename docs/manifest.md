@@ -63,6 +63,7 @@ refused.
 | `[[memory]]` | table | The service's holder line, `key`, `type`, `recall_condition`, `text` and `importance` (「The holder line and the skills」 below) |
 | `[artifact]` | table | The release a person's machine runs, packed whole on the building machine (bmo-testbed's `docs/artifacts.md`): `keep`, the release's folders and files kept beside the binaries, and `runtimes`, the runtimes it carries (「An artifact」 below) |
 | `settle` | string | The words of the application's own binary that bring the deployed settings an earlier install wrote to what the release reads, such as keys a later release reads that the install's settings text gained since; run from the release as a before-flip deploy step at every deployment, its failure stopping the flip. None where none is named |
+| `[attach]` | table | What the service tells the account service it offers (`docs/attach.md`): `name`, a table by language with `en`; `icon`; and `[[attach.links]]`, each a `kind`, its `name` by language, its `icon` and `tab` |
 | `running_work` | string | What running work does when the service is replaced: `run-to-end`, `graceful-resume` or `stop`; `run-to-end` where none is named (「Running work」 below) |
 
 ### `[console]`
@@ -130,6 +131,14 @@ declaration, `docs/web.md` for the web scaffold, and here for the testbed's step
 `bmo-app-declare --check bmo-app.toml` writes nothing and exits nonzero naming every reading
 the manifest no longer stands for; a job that edits a manifest regenerates and commits in the
 same change, and the change check catches one left behind.
+
+## What it offers
+
+- **A service that states `[attach]` plugs in with no code of its own:** its service unit names the
+  release's manifest in `BMO_ATTACH_MANIFEST`, the skeleton's serving loop states the attachment at
+  the address it serves as it starts (`docs/service.md`, 「What attaches」), and the removal script
+  withdraws it. A link's `kind` is in the small alphabet and named once, each `name` holds `en` and
+  no empty word, and no icon is empty. An artifact release keeps `bmo-app.toml`.
 
 ## An artifact
 

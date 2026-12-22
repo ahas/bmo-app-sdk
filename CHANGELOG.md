@@ -5,6 +5,12 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## Unreleased
 
+### Added
+
+- `bmo-app-attach`, the client of what attaches (`docs/attach.md`): attachments, owner records and
+  following them. `bmo-app.toml` takes `[attach]`, the skeleton states it as it serves, and the
+  removal script withdraws it.
+
 ### Removed
 
 - From `bmo-app-service`: `serve` and `serve_until` (`serve_as` and `serve_as_until` serve),

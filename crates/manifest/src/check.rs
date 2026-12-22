@@ -1,5 +1,7 @@
 //! Reading a manifest and refusing one that does not hold together.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use crate::*;
 
 /// Whether a word is in the small alphabet names are kept in.
@@ -37,6 +39,7 @@ impl Manifest {
             );
         }
         self.check_holder()?;
+        self.check_attach()?;
         if let Some(extension) = &self.extension
             && extension != "bmo-extension.toml"
         {
@@ -135,6 +138,28 @@ impl Manifest {
         Ok(())
     }
 
+    fn check_attach(&self) -> Result<(), String> {
+        let Some(offer) = &self.attach else {
+            return Ok(());
+        };
+        check_named("attach", &offer.name, &offer.icon)?;
+        let mut kinds = BTreeSet::new();
+        for link in &offer.links {
+            if !small_alphabet(&link.kind) || !kinds.insert(&link.kind) {
+                return Err(format!(
+                    "attach link kind {:?} is not a word of the small alphabet named once",
+                    link.kind
+                ));
+            }
+            check_named(
+                &format!("attach link {}", link.kind),
+                &link.name,
+                &link.icon,
+            )?;
+        }
+        Ok(())
+    }
+
     fn check_skills(&self) -> Result<(), String> {
         for skill in &self.skill {
             if !small_alphabet(&skill.name) {
@@ -190,4 +215,17 @@ impl Manifest {
         }
         Ok(())
     }
+}
+
+// A name by language holds English and no empty word, and the icon stands.
+fn check_named(what: &str, name: &BTreeMap<String, String>, icon: &str) -> Result<(), String> {
+    if !name.contains_key("en") || name.values().any(|word| word.trim().is_empty()) {
+        return Err(format!(
+            "{what} names itself by language, en among them, with no empty word"
+        ));
+    }
+    if icon.trim().is_empty() {
+        return Err(format!("{what} names no icon"));
+    }
+    Ok(())
 }

@@ -117,10 +117,15 @@ pub(crate) fn render_artifact(m: &Manifest) -> String {
     let Some(artifact) = &m.artifact else {
         return String::new();
     };
+    let mut keep: Vec<&str> = artifact.keep.iter().map(String::as_str).collect();
+    // The service unit names the release's manifest where the service attaches.
+    if m.attach.is_some() && !keep.contains(&MANIFEST) {
+        keep.push(MANIFEST);
+    }
     let mut out = format!(
         "\n# The release a person's machine runs, packed as an artifact (bmo-testbed's docs/artifacts.md): the binaries\n\
          # and what the release keeps beside them.\n[artifact]\nkeep = [{}]\n",
-        quoted_list(artifact.keep.iter().map(String::as_str))
+        quoted_list(keep)
     );
     if !artifact.runtimes.is_empty() {
         let _ = writeln!(

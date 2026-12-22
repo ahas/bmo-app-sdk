@@ -51,6 +51,13 @@ pub(crate) fn render_service_unit(m: &Manifest) -> String {
             public = m.web_public_url(),
         );
     }
+    if m.attach.is_some() {
+        let _ = writeln!(
+            out,
+            "# What the service states it offers as it starts (bmo-app-sdk's docs/attach.md).\n\
+             Environment=BMO_ATTACH_MANIFEST={deploy_home}/deploy/{MANIFEST}",
+        );
+    }
     out.push_str(&m.env_lines(&m.service_env));
     let _ = write!(
         out,

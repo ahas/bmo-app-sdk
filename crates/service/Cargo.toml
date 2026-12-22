@@ -20,6 +20,8 @@ path = "tests/main.rs"
 bmo-chain = { path = "../../../chat/chain" }
 # The manifest the generator reads, read by the skeleton at run time too.
 bmo-app-manifest = { path = "../manifest" }
+# The client of what attaches, which the serving loop states the attachment through.
+bmo-app-attach = { path = "../attach" }
 # The road between units, which the serving loop answers a router on.
 bmo-app-transport = { path = "../transport", features = ["serve"] }
 axum = { version = "0.8.9", features = ["macros"] }

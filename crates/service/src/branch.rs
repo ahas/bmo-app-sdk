@@ -52,10 +52,15 @@ pub async fn serve_as_until(
     running_work: RunningWork,
     stop: impl Future<Output = ()> + Send + 'static,
 ) -> std::io::Result<()> {
+    let announcing = crate::announce::start(&listener);
     let serving = bmo_app_transport::serving(listener, app).with_graceful_shutdown(stop);
-    match running_work {
+    let served = match running_work {
         RunningWork::RunToEnd => serving.await,
         RunningWork::GracefulResume => serving.with_stop_grace(RESUME_GRACE).await,
         RunningWork::Stop => serving.with_stop_grace(Duration::ZERO).await,
+    };
+    if let Some(announcing) = announcing {
+        announcing.abort();
     }
+    served
 }

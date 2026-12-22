@@ -1,5 +1,6 @@
 //! The crate's integration tests, one module a file.
 
+mod announce;
 mod branch;
 mod chain;
 mod crud;

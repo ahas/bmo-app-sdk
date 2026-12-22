@@ -168,6 +168,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "bmo-app-attach"
+version = "0.0.0"
+dependencies = [
+ "axum",
+ "bmo-app-manifest",
+ "bmo-app-transport",
+ "bmo-chain",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "bmo-app-declare"
 version = "0.0.0"
 dependencies = [
@@ -189,6 +203,7 @@ name = "bmo-app-service"
 version = "0.0.0"
 dependencies = [
  "axum",
+ "bmo-app-attach",
  "bmo-app-manifest",
  "bmo-app-transport",
  "bmo-chain",

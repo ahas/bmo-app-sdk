@@ -1,0 +1,32 @@
+[package]
+name = "bmo-app-attach"
+description = "The client of what attaches: a service's attachment stated and withdrawn, the list read, owner records written, read and followed"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+# One test target, tests/main.rs (bmo-chat's docs/conventions.md, 「Rust builds」).
+autotests = false
+
+[lib]
+test = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[dependencies]
+# The unit's key and the header it travels in (bmo-chat's docs/chain.md).
+bmo-chain = { path = "../../../chat/chain" }
+# What a service offers, as its manifest states it.
+bmo-app-manifest = { path = "../manifest" }
+# The road between units, which the calls travel.
+bmo-app-transport = { path = "../transport" }
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
+serde = { version = "1.0.229", features = ["derive"] }
+tokio = { version = "1.53.3", features = ["time"] }
+
+[dev-dependencies]
+axum = { version = "0.8.9", features = ["macros"] }
+serde_json = "1.0.154"
+tokio = { version = "1.53.3", features = ["macros", "net", "rt-multi-thread", "time"] }

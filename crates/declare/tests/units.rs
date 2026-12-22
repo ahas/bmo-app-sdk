@@ -52,3 +52,15 @@ fn a_console_unit_waits_on_its_settings() {
     );
     assert!(unit.contains("ExecStart=%h/.local/share/qa-console/deploy/bin/qa-console serve"));
 }
+
+#[test]
+fn a_unit_that_attaches_names_its_manifest_and_an_artifact_keeps_it() {
+    let text = format!(
+        "{}\n[attach]\nname = {{ en = \"QA\" }}\nicon = \"i-qa\"\n[artifact]\nkeep = [\"deploy\"]\n",
+        CONSOLE_MANIFEST
+    );
+    assert!(generated_for(&text, "deploy/qa-console.service").contains(
+        "Environment=BMO_ATTACH_MANIFEST=%h/.local/share/qa-console/deploy/bmo-app.toml"
+    ));
+    assert!(generated_for(&text, "testbed.toml").contains("keep = [\"deploy\", \"bmo-app.toml\"]"));
+}
