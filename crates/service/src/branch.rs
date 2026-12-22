@@ -13,7 +13,7 @@ pub use bmo_app_manifest::RunningWork;
 
 /// How long a service whose running work resumes keeps answering what it holds once its stop begins, under the
 /// bound its unit gives the stop, before it ends at the checkpoint its next start takes up.
-pub const RESUME_GRACE: Duration = Duration::from_secs(25);
+const RESUME_GRACE: Duration = Duration::from_secs(25);
 
 /// A change's answer: the row as it stands now, and the branch the change took with the work running on it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -36,7 +36,7 @@ impl<T> Changed<T> {
 /// Serves the router on the listener, and on the machine's socket beside its port, until the stop
 /// the service manager or the terminal sends, then ends what it holds by the branch the manifest
 /// declares: run to the end waits for every answer under way however long it takes; graceful resume
-/// waits up to [`RESUME_GRACE`] and then ends; stop ends at once.
+/// waits up to 25 seconds and then ends; stop ends at once.
 pub async fn serve_as(
     listener: TcpListener,
     app: Router,

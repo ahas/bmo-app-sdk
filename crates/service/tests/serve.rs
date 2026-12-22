@@ -3,8 +3,7 @@
 
 use axum::Router;
 use axum::routing::get;
-use bmo_app_service::serving;
-use bmo_app_service::transport;
+use bmo_app_service::{RunningWork, serve_as_until, transport};
 use tokio::sync::oneshot;
 
 fn router() -> Router {
@@ -30,13 +29,18 @@ async fn one_router_is_answered_on_the_address_and_on_the_socket_beside_it() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/ping", listener.local_addr().unwrap());
     let (stop, stopped) = oneshot::channel::<()>();
-    let roads = serving(listener, router()).with_graceful_shutdown(async move {
-        let _ = stopped.await;
-    });
-    let standing = roads.socket_paths()[0].to_path_buf();
-    let loop_ended = tokio::spawn(async move { roads.await });
+    let standing = transport::path_for(&url).expect("a port of this machine's own has a socket");
+    let loop_ended = tokio::spawn(serve_as_until(
+        listener,
+        router(),
+        RunningWork::RunToEnd,
+        async move {
+            let _ = stopped.await;
+        },
+    ));
 
     assert_eq!(said(&url, false).await, "pong", "the address answers");
+    assert!(standing.exists(), "a socket stands beside the address");
     assert_eq!(
         said(&url, true).await,
         "pong",

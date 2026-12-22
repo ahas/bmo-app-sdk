@@ -10,12 +10,12 @@ use crate::BoxError;
 
 /// The body of every failed answer: one `error` string.
 #[derive(Serialize)]
-pub struct Problem {
-    pub error: String,
+struct Problem {
+    error: String,
 }
 
 /// A failure answered as a [`Problem`] with the given status.
-pub fn problem(status: StatusCode, error: impl std::fmt::Display) -> Response {
+fn problem(status: StatusCode, error: impl std::fmt::Display) -> Response {
     (
         status,
         Json(Problem {
@@ -28,32 +28,6 @@ pub fn problem(status: StatusCode, error: impl std::fmt::Display) -> Response {
 /// The 404 every router's fallback answers, in JSON like every other answer.
 pub fn not_found() -> Response {
     problem(StatusCode::NOT_FOUND, "not found")
-}
-
-/// The body of a failed answer whose consumers read a code with the message.
-#[derive(Serialize)]
-pub struct CodeProblem {
-    pub code: String,
-    pub error: String,
-}
-
-/// A failure answered with the status its code carries, as `code` and `error` in one body.
-///
-/// A console application's console, tool and client read a code with every failure, so its
-/// handlers answer through this; a plain failure that names no code keeps [`problem`].
-pub fn code_problem(
-    status: StatusCode,
-    code: impl Into<String>,
-    error: impl std::fmt::Display,
-) -> Response {
-    (
-        status,
-        Json(CodeProblem {
-            code: code.into(),
-            error: error.to_string(),
-        }),
-    )
-        .into_response()
 }
 
 /// The body of a refusal of what the caller may not do: its code and sentence, who may do it, and the step the

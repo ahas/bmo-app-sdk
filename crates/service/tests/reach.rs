@@ -10,6 +10,8 @@ use axum::routing::get;
 use bmo_app_service::{Acting, Chain, Narrowing, Owner, Reach, Scope};
 use serde_json::json;
 
+use crate::support;
+
 const KEY: &str = "app-a.unit-rows";
 const HEAD: i64 = 1;
 const MEMBER: i64 = 2;
@@ -50,9 +52,7 @@ async fn stand() -> Chain {
             "/units/{unit}/subtree",
             get(|| async { Json(json!({ "units": [{ "id": 10 }, { "id": 11 }] })) }),
         );
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = format!("http://{}", listener.local_addr().unwrap());
-    tokio::spawn(async move { axum::serve(listener, app).await });
+    let address = support::stand(app).await;
     Chain::new(&address, "token", "app-a", Duration::from_secs(5))
 }
 

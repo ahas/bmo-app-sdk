@@ -10,9 +10,10 @@ use std::collections::HashMap;
 use axum::http::StatusCode;
 use serde::Deserialize;
 
+use bmo_chain::flag;
 pub use bmo_chain::{
     Answered, CALLER_KEY, Chain, Designed, Refused as DeclarationRefused, Resolution, Subject,
-    Verdict, flag, identity_key, opens_to_anyone, path_of, read_designed, units_of,
+    Verdict, identity_key, opens_to_anyone, path_of, read_designed,
 };
 
 use crate::answer::{Refusal, Refused};

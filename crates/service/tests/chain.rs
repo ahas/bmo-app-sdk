@@ -9,6 +9,8 @@ use axum::routing::get;
 use bmo_app_service::{Chain, Subject, allows};
 use serde_json::json;
 
+use crate::support;
+
 // A stand-in chain: `open` resolves true for person 1 and false for person 2, `quiet` says nothing, and any other
 // kind is undeclared.
 async fn stand() -> Chain {
@@ -33,10 +35,7 @@ async fn stand() -> Chain {
             },
         ),
     );
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = format!("http://{}", listener.local_addr().unwrap());
-
-    tokio::spawn(async move { axum::serve(listener, app).await });
+    let address = support::stand(app).await;
 
     Chain::new(&address, "token", "app-a", Duration::from_secs(5))
 }

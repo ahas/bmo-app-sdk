@@ -1,10 +1,9 @@
-//! The branch running work takes as the service stops, and the change answer that names it.
+//! The branch running work takes as the service stops.
 
 use std::time::Duration;
 
 use axum::routing::get;
-use bmo_app_service::{Changed, RunningWork, serve_as_until};
-use serde_json::json;
+use bmo_app_service::{RunningWork, serve_as_until};
 use tokio::sync::oneshot;
 
 // A service whose one route answers once `release` is sent, stopped by `stop`; what serving returned is sent back.
@@ -75,17 +74,4 @@ async fn stop_ends_at_once_with_work_still_held() {
         .await
         .expect("serving ends without waiting on the held answer")
         .unwrap();
-}
-
-#[test]
-fn a_change_answer_names_its_branch_beside_the_row() {
-    let answer = serde_json::to_value(Changed::new(
-        json!({ "key": "a" }),
-        RunningWork::GracefulResume,
-    ))
-    .unwrap();
-    assert_eq!(
-        answer,
-        json!({ "key": "a", "runningWork": "graceful-resume" })
-    );
 }

@@ -9,6 +9,8 @@ use bmo_app_service::{ListPatch, Noun, Patch, Refused, routes};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::support;
+
 #[derive(Clone, Debug, Serialize)]
 struct Shelf {
     key: String,
@@ -98,14 +100,6 @@ impl Noun for Shelves {
     }
 }
 
-async fn stand() -> String {
-    let app = routes::<Shelves>().with_state(Store::default());
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = format!("http://{}", listener.local_addr().unwrap());
-    tokio::spawn(async move { axum::serve(listener, app).await });
-    address
-}
-
 async fn call(method: reqwest::Method, url: String, body: Option<Value>) -> (u16, Value) {
     let mut request = reqwest::Client::new().request(method, url);
     if let Some(body) = body {
@@ -124,7 +118,7 @@ async fn call(method: reqwest::Method, url: String, body: Option<Value>) -> (u16
 
 #[tokio::test]
 async fn a_change_moves_only_the_fields_it_names_and_says_its_branch() {
-    let base = stand().await;
+    let base = support::stand(routes::<Shelves>().with_state(Store::default())).await;
     let (status, _) = call(
         reqwest::Method::POST,
         format!("{base}/shelves"),
@@ -174,7 +168,7 @@ async fn a_change_moves_only_the_fields_it_names_and_says_its_branch() {
 
 #[tokio::test]
 async fn a_verb_the_noun_does_not_allow_is_refused_saying_so() {
-    let base = stand().await;
+    let base = support::stand(routes::<Shelves>().with_state(Store::default())).await;
     let (status, refused) = call(reqwest::Method::DELETE, format!("{base}/shelves/s1"), None).await;
     assert_eq!(status, 403);
     assert_eq!(refused["code"], "nobody-may");
@@ -190,7 +184,7 @@ async fn a_verb_the_noun_does_not_allow_is_refused_saying_so() {
 
 #[tokio::test]
 async fn a_body_out_of_shape_is_a_refusal_in_the_envelope() {
-    let base = stand().await;
+    let base = support::stand(routes::<Shelves>().with_state(Store::default())).await;
     let (status, refused) = call(
         reqwest::Method::PATCH,
         format!("{base}/shelves/s1"),

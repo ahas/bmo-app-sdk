@@ -149,7 +149,8 @@ async fn serve(listen: std::net::SocketAddr) -> Result<(), bmo_app_service::BoxE
     // The domain's own routes join here, every answer through bmo_app_service::answer.
     let listener = tokio::net::TcpListener::bind(listen).await?;
     eprintln!("$NAME: listening on {listen}");
-    bmo_app_service::serve(listener, app).await?;
+    let running_work = bmo_app_service::manifest!()?.running_work;
+    bmo_app_service::serve_as(listener, app, running_work).await?;
     Ok(())
 }
 EOF

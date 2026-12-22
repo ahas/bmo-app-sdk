@@ -14,19 +14,12 @@
 - `answer` takes a result and returns its response: a success is the value's own JSON with a
   200; a failure is a 500 with a body holding one `error` string.
 - `not_found` is the JSON 404 every router's fallback returns, in that same body shape.
-- `problem` writes that body with a status the handler names, for a failure that is not a
-  server fault; an application's own 404s and 400s answer through it.
-- The body type is `Problem`, and every failure's message is the display of the error, whole.
-- **Where an application's consumers read a code with its failure,** the body is `code` and
-  `error` together and the status is the one the code names: `code_problem` writes it, and
-  the `CodeProblem` body is that shape. A console application's console, tool and client read
-  codes today, so its failures travel this way; a plain answer that names no code keeps the
-  one-field body.
+- A failure that is not a server fault is a refusal with its own status (「Refusals and notices」).
 
 ## Refusals and notices
 
 - **A refusal says who may and what to do next.** `refusal` answers a `Refusal` with the status the handler
-  names: `code` and `error` as a code problem carries them, `whoMay`, who may do what was refused, and `next`,
+  names: `code` and `error`, `whoMay`, who may do what was refused, and `next`,
   the step the caller takes instead, each left out where the application has none to say. What the caller may
   not do is refused this way, never left out of the API or answered as not found.
 - **`Refused` is a refusal with its status,** what a handler returns and what every device here refuses with:
@@ -106,24 +99,24 @@
 
 ## The serving loop
 
-- `serve` answers on a bound listener with a router and returns once shutdown begins,
-  finishing the answers already under way.
+- `serve_as` answers on a bound listener with a router until the stop signal, then ends what it holds by the
+  branch it is handed (「Running work」).
 - **The loop answers the machine's socket beside the address it was given, as well as that
   address** (docs/transport.md): the same router on both roads, the socket bound where a socket
   folder is reachable to the process and taken away when the loop ends. Where no socket stands, the
   machine is pinned to TCP, or the target's platform has no Unix sockets, the loop answers the
   address it was given and nothing else, and a socket it cannot bind is said once and never keeps
   the service from standing.
-- `serve_until` is the same loop ended by a stop the caller hands in, for an application that
+- `serve_as_until` is the same loop ended by a stop the caller hands in, for an application that
   closes its own event streams the moment the stop begins and before the last answers leave;
-  `serve` hands in `shutdown_signal` itself.
+  `serve_as` hands in `shutdown_signal` itself.
 - `shutdown_signal` ends on an interrupt, and on the stop signal the service manager sends where
   the platform has signals, so a deployment's restart is a stop, not a kill. Where that stop signal
   cannot be listened for, the service fails as it starts serving and says so.
 
 ## The health checks
 
-- `health_check` answers ok once the given address answers it 2xx; `health_check_as` asks with a unit's key as the bearer, for a service whose declaration lets that unit read its health.
+- `health_check` answers ok once the given address answers it 2xx.
 - `site_check` also asks the root page of that address's site, so a service that answers
   health but cannot hand a page on through its page server fails, which is what the
   deployment waits to learn. The generated units and the install's health read use the

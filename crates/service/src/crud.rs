@@ -205,36 +205,33 @@ async fn list<N: Noun>(
     State(state): State<N::State>,
     caller: N::Caller,
     query: Result<Query<N::Query>, QueryRejection>,
-) -> Response {
-    let Query(query) = match query {
-        Ok(query) => query,
-        Err(why) => return Refused::bad_request(why.body_text()).into_response(),
-    };
-    answered(N::list(&state, caller, query).await, StatusCode::OK)
+) -> Result<Response, Refused> {
+    let Query(query) = taken(query, QueryRejection::body_text)?;
+    Ok(answered(
+        N::list(&state, caller, query).await,
+        StatusCode::OK,
+    ))
 }
 
 async fn show<N: Noun>(
     State(state): State<N::State>,
     caller: N::Caller,
     key: Result<Path<N::Key>, PathRejection>,
-) -> Response {
-    let Path(key) = match key {
-        Ok(key) => key,
-        Err(why) => return Refused::bad_request(why.body_text()).into_response(),
-    };
-    answered(N::show(&state, caller, key).await, StatusCode::OK)
+) -> Result<Response, Refused> {
+    let Path(key) = taken(key, PathRejection::body_text)?;
+    Ok(answered(N::show(&state, caller, key).await, StatusCode::OK))
 }
 
 async fn add<N: Noun>(
     State(state): State<N::State>,
     caller: N::Caller,
     new: Result<Json<N::New>, JsonRejection>,
-) -> Response {
-    let Json(new) = match new {
-        Ok(new) => new,
-        Err(why) => return Refused::bad_request(why.body_text()).into_response(),
-    };
-    answered(N::add(&state, caller, new).await, StatusCode::CREATED)
+) -> Result<Response, Refused> {
+    let Json(new) = taken(new, JsonRejection::body_text)?;
+    Ok(answered(
+        N::add(&state, caller, new).await,
+        StatusCode::CREATED,
+    ))
 }
 
 async fn set<N: Noun>(
@@ -242,28 +239,30 @@ async fn set<N: Noun>(
     caller: N::Caller,
     key: Result<Path<N::Key>, PathRejection>,
     change: Result<Json<N::Change>, JsonRejection>,
-) -> Response {
-    let (Path(key), Json(change)) = match (key, change) {
-        (Ok(key), Ok(change)) => (key, change),
-        (Err(why), _) => return Refused::bad_request(why.body_text()).into_response(),
-        (_, Err(why)) => return Refused::bad_request(why.body_text()).into_response(),
-    };
-    match N::set(&state, caller, key, change).await {
-        Ok(value) => Json(Changed::new(value, N::RUNNING_WORK)).into_response(),
-        Err(error) => error.into_response(),
-    }
+) -> Result<Response, Refused> {
+    let Path(key) = taken(key, PathRejection::body_text)?;
+    let Json(change) = taken(change, JsonRejection::body_text)?;
+    let changed = N::set(&state, caller, key, change)
+        .await
+        .map(|value| Changed::new(value, N::RUNNING_WORK));
+    Ok(answered(changed, StatusCode::OK))
 }
 
 async fn remove<N: Noun>(
     State(state): State<N::State>,
     caller: N::Caller,
     key: Result<Path<N::Key>, PathRejection>,
-) -> Response {
-    let Path(key) = match key {
-        Ok(key) => key,
-        Err(why) => return Refused::bad_request(why.body_text()).into_response(),
-    };
-    answered(N::remove(&state, caller, key).await, StatusCode::OK)
+) -> Result<Response, Refused> {
+    let Path(key) = taken(key, PathRejection::body_text)?;
+    Ok(answered(
+        N::remove(&state, caller, key).await,
+        StatusCode::OK,
+    ))
+}
+
+// A path, query or body out of the noun's shape is the frame's own refusal.
+fn taken<T, R>(extracted: Result<T, R>, why: fn(&R) -> String) -> Result<T, Refused> {
+    extracted.map_err(|rejection| Refused::bad_request(why(&rejection)))
 }
 
 fn answered<T: Serialize, E: IntoResponse>(result: Result<T, E>, status: StatusCode) -> Response {

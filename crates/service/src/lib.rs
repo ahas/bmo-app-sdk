@@ -15,23 +15,18 @@ pub mod crud;
 mod health;
 mod serve;
 
-pub use answer::{
-    CodeProblem, Notice, Problem, Refusal, Refused, answer, code_problem, not_found, problem,
-    refusal,
-};
+pub use answer::{Notice, Refusal, Refused, answer, not_found, refusal};
 pub use bmo_app_manifest::{self as manifest, Manifest};
-#[cfg(unix)]
-pub use bmo_app_transport::Bound;
-pub use bmo_app_transport::{self as transport, Serving, serving};
-pub use branch::{Changed, RESUME_GRACE, RunningWork, serve_as, serve_as_until};
+pub use bmo_app_transport as transport;
+pub use branch::{Changed, RunningWork, serve_as, serve_as_until};
 pub use chain::{
     Acting, Answered, CALLER_KEY, Chain, DeclarationRefused, Designed, Narrowing, Owner, Reach,
-    Resolution, Scope, Subject, Verdict, allows, flag, identity_key, opens_to_anyone, path_of,
-    read_designed, refused, subtree, unchecked, units_of,
+    Resolution, Scope, Subject, Verdict, allows, identity_key, opens_to_anyone, path_of,
+    read_designed, refused, subtree, unchecked,
 };
 pub use crud::{ListPatch, Noun, Patch, routes};
-pub use health::{check as health_check, check_as as health_check_as, check_site as site_check};
-pub use serve::{serve, serve_until, shutdown_signal};
+pub use health::{check as health_check, check_site as site_check};
+pub use serve::shutdown_signal;
 
 /// The error every skeleton part hands back: any boxed error a thread can carry.
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
