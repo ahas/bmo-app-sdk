@@ -32,6 +32,13 @@ impl Place {
         &self.0
     }
 
+    /// A folder under this one as a place of its own, so a step up from it stays in this test's folder.
+    fn folder(&self, name: &str) -> Place {
+        let folder = self.within(name);
+        fs::create_dir_all(&folder).expect("a test's folder is made");
+        Place(folder)
+    }
+
     /// The path of a place under this folder, which need not stand.
     fn within(&self, name: &str) -> PathBuf {
         self.0.join(name)
@@ -74,9 +81,13 @@ fn two_folders(first: &Path, second: &Path) -> Ground {
     Ground::Own(vec![first.to_path_buf(), second.to_path_buf()])
 }
 
-/// The sentence and the kind of a refusal, so two refusals can be held to be the same words.
-fn refusal(why: &std::io::Error) -> (String, std::io::ErrorKind) {
-    (why.to_string(), why.kind())
+/// Holds a refusal to the one sentence and kind, which say nothing of the file.
+#[track_caller]
+fn assert_outside(why: &std::io::Error) {
+    assert_eq!(
+        (why.to_string().as_str(), why.kind()),
+        (OUTSIDE, std::io::ErrorKind::PermissionDenied)
+    );
 }
 
 #[test]
@@ -109,15 +120,8 @@ fn a_file_of_another_folder_is_refused_saying_nothing_of_whether_it_stands() {
     let missing = caller
         .open_read(&absent)
         .expect_err("a file of another folder that is not there is not the caller's either");
-    assert_eq!(
-        refusal(&held),
-        refusal(&missing),
-        "a refusal says no more of a file that stands than of one that does not"
-    );
-    assert_eq!(
-        refusal(&held),
-        (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied)
-    );
+    assert_outside(&held);
+    assert_outside(&missing);
 }
 
 #[test]
@@ -133,11 +137,7 @@ fn a_link_out_of_the_ground_leads_nowhere() {
     let refused = caller
         .open_read(&ground_file)
         .expect_err("a link out of the ground is no way through it");
-    assert_eq!(
-        refusal(&refused),
-        (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied),
-        "the link is answered with the same sentence as any other path outside"
-    );
+    assert_outside(&refused);
 }
 
 #[test]
@@ -152,11 +152,7 @@ fn a_link_laid_between_the_folder_and_its_file_is_refused() {
     let refused = caller.open_read(&through).expect_err(
         "a path walked through a link is refused where the file stands under the folder",
     );
-    assert_eq!(
-        refusal(&refused),
-        (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied),
-        "a link is never followed, into the same folder or out of the machine"
-    );
+    assert_outside(&refused);
     assert!(
         caller.open_read(&ground.within("inner/kept.txt")).is_ok(),
         "the same file is read by its own path, linkless"
@@ -165,8 +161,8 @@ fn a_link_laid_between_the_folder_and_its_file_is_refused() {
 
 #[test]
 fn a_step_up_climbs_nothing() {
-    let ground = Place::new("climb-ground");
-    let elsewhere = Place::new("climb-other");
+    let elsewhere = Place::new("climb");
+    let ground = elsewhere.folder("ground");
     elsewhere.file("wanted.txt", "not the caller's");
     ground.file("room/kept.txt", "kept words");
     let caller = one_folder(ground.path());
@@ -176,11 +172,7 @@ fn a_step_up_climbs_nothing() {
         let refused = caller
             .open_read(&path)
             .expect_err("a path that steps out of the ground is refused");
-        assert_eq!(
-            refusal(&refused),
-            (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied),
-            "a step up is answered with the one sentence"
-        );
+        assert_outside(&refused);
     }
 }
 
@@ -237,10 +229,7 @@ fn writing_outside_the_ground_makes_nothing_at_all() {
     let refused = caller
         .open_write(&wanted)
         .expect_err("no file of another folder is made for the caller");
-    assert_eq!(
-        refusal(&refused),
-        (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied)
-    );
+    assert_outside(&refused);
     assert!(
         !elsewhere.stands("made.txt"),
         "a refusal leaves nothing behind where it refused"
@@ -261,26 +250,20 @@ fn folders_are_made_under_the_ground_and_nowhere_else() {
     let refused = caller
         .create_dir_all(&elsewhere.within("out"))
         .expect_err("no folder of another place is made for the caller");
-    assert_eq!(
-        refusal(&refused),
-        (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied)
-    );
+    assert_outside(&refused);
     assert!(!elsewhere.stands("out"), "a refusal makes no folder either");
 }
 
 #[test]
 fn a_step_up_makes_no_folder() {
-    let ground = Place::new("dir-climb");
-    let elsewhere = Place::new("dir-climb-other");
+    let elsewhere = Place::new("dir-climb");
+    let ground = elsewhere.folder("ground");
     let caller = one_folder(ground.path());
 
     let refused = caller
         .create_dir_all(&ground.within("../made"))
         .expect_err("a folder named out of the ground is refused");
-    assert_eq!(
-        refusal(&refused),
-        (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied)
-    );
+    assert_outside(&refused);
     assert!(
         !elsewhere.stands("made"),
         "the folder the step up named is not made"
@@ -304,11 +287,7 @@ fn a_name_reaches_the_one_folder_it_was_handed_and_no_other() {
     let refused = several
         .open_read(relative)
         .expect_err("a name of no folder reaches nothing where the ground holds several folders");
-    assert_eq!(
-        refusal(&refused),
-        (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied),
-        "which folder a bare name means is nobody else's to guess"
-    );
+    assert_outside(&refused);
 }
 
 #[test]
@@ -319,11 +298,7 @@ fn a_folder_that_does_not_stand_reaches_nothing() {
     let refused = caller
         .open_read(&gone.join("inside.txt"))
         .expect_err("a ground folder that does not stand is no ground");
-    assert_eq!(
-        refusal(&refused),
-        (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied),
-        "the refusal says nothing of the folder the caller was promised"
-    );
+    assert_outside(&refused);
 }
 
 #[test]
@@ -421,18 +396,15 @@ fn a_move_out_of_the_ground_moves_nothing() {
     let out = caller
         .rename(&inside, &elsewhere.within("moved.txt"))
         .expect_err("nothing is moved out of the ground");
-    assert_eq!(
-        refusal(&out),
-        (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied)
-    );
+    assert_outside(&out);
     let over = caller
         .rename(&inside, &theirs)
         .expect_err("nothing outside is replaced");
-    assert_eq!(refusal(&over), refusal(&out), "one sentence for both");
+    assert_outside(&over);
     let taken = caller
         .rename(&theirs, &ground.within("taken.txt"))
         .expect_err("nothing outside is moved in");
-    assert_eq!(refusal(&taken), refusal(&out));
+    assert_outside(&taken);
 
     assert_eq!(ground.read(&inside), "the caller's");
     assert_eq!(elsewhere.read(&theirs), "another's");
@@ -452,10 +424,7 @@ fn a_move_through_a_link_laid_between_puts_nothing_where_it_leads() {
     let why = caller
         .rename(&inside, &ground.within("away/moved.txt"))
         .expect_err("a folder reached through a link is no place to move to");
-    assert_eq!(
-        refusal(&why),
-        (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied)
-    );
+    assert_outside(&why);
     assert!(
         !elsewhere.stands("moved.txt"),
         "nothing is put where the link leads"
@@ -499,8 +468,8 @@ fn a_link_at_the_last_name_is_moved_over_or_taken_away_as_the_link_it_is() {
 
 #[test]
 fn a_removal_takes_away_beneath_the_ground_alone() {
-    let ground = Place::new("remove-ground");
-    let elsewhere = Place::new("remove-other");
+    let elsewhere = Place::new("remove");
+    let ground = elsewhere.folder("ground");
     let caller = one_folder(ground.path());
     let inside = ground.file("deep/inside.txt", "the caller's");
     let theirs = elsewhere.file("theirs.txt", "another's");
@@ -513,14 +482,11 @@ fn a_removal_takes_away_beneath_the_ground_alone() {
     let why = caller
         .remove_file(&theirs)
         .expect_err("nothing outside is taken away");
-    assert_eq!(
-        refusal(&why),
-        (OUTSIDE.to_string(), std::io::ErrorKind::PermissionDenied)
-    );
+    assert_outside(&why);
     let up = caller
         .remove_file(&ground.within("deep/../../theirs.txt"))
         .expect_err("a step up climbs nothing");
-    assert_eq!(refusal(&up), refusal(&why));
+    assert_outside(&up);
     assert_eq!(elsewhere.read(&theirs), "another's");
 
     let itself = caller

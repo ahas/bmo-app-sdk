@@ -69,14 +69,6 @@ pub struct Standing {
     path: PathBuf,
 }
 
-impl Standing {
-    /// Where the socket stands, and stood while this was held.
-    #[must_use]
-    pub fn path(&self) -> &Path {
-        &self.path
-    }
-}
-
 impl Drop for Standing {
     fn drop(&mut self) {
         let _ = fs::remove_file(&self.path);

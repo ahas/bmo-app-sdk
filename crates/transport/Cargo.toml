@@ -43,5 +43,4 @@ libc = "0.2.191"
 [dev-dependencies]
 # Answering a router over both roads, to see which one a call took.
 axum = { version = "0.8.9", features = ["macros"] }
-http-body-util = "0.1"
 tokio = { version = "1.53.3", features = ["macros", "net", "rt-multi-thread", "time"] }

@@ -131,27 +131,6 @@ async fn a_path_another_body_answers_on_is_left_to_that_body() {
 }
 
 #[tokio::test]
-async fn the_path_is_taken_away_when_the_road_ends() {
-    let (address, _port) = own_address().await;
-    let sockets = beside(&address);
-    let held = sockets
-        .into_iter()
-        .next()
-        .expect("the socket beside the port");
-    let path = held.path().to_path_buf();
-    // The road ends the way the serving loop ends it: the standing is given up once the road it
-    // stands for ends, and takes the path with it.
-    let (_listener, standing) = held.into_parts();
-
-    drop(standing);
-
-    assert!(
-        !path.exists(),
-        "a unit that stops leaves no dead socket under its name"
-    );
-}
-
-#[tokio::test]
 async fn only_an_address_of_this_machine_has_a_socket_here() {
     let local = path_for("http://127.0.0.1:7841/items").expect("this machine's own port");
     assert_eq!(

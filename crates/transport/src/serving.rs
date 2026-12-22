@@ -6,7 +6,6 @@
 
 use std::fmt::Debug;
 use std::future::{Future, IntoFuture};
-use std::path::Path;
 use std::pin::Pin;
 use std::time::Duration;
 
@@ -45,17 +44,6 @@ fn stood(listener: &TcpListener) -> Vec<Road> {
 #[cfg(not(unix))]
 fn stood(_listener: &TcpListener) -> Vec<Road> {
     Vec::new()
-}
-
-/// Where a road's socket stands.
-#[cfg(unix)]
-fn stood_at(road: &Road) -> &Path {
-    road.1.path()
-}
-
-#[cfg(not(unix))]
-fn stood_at(road: &Road) -> &Path {
-    match *road {}
 }
 
 /// Answers the router on a road stood beside the address and takes its path away once that road has
@@ -130,12 +118,6 @@ impl Serving {
     pub fn with_stop_grace(mut self, span: Duration) -> Self {
         self.grace = Some(span);
         self
-    }
-
-    /// Where the sockets the router is answered on stand, beside the address.
-    #[must_use]
-    pub fn socket_paths(&self) -> Vec<&Path> {
-        self.roads.iter().map(stood_at).collect()
     }
 }
 
