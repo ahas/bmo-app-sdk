@@ -4,9 +4,9 @@
 //! the world ends.
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 /// A service-only application manifest, the least one the generator takes.
 pub const MANIFEST: &str = r#"app = 1
@@ -89,8 +89,21 @@ pub fn named_application(world: &World, name: &str) -> PathBuf {
 pub fn stub_script(place: &Path, body: &str) {
     fs::create_dir_all(place.parent().expect("the script has a folder"))
         .expect("the script's folder stands");
-    fs::write(place, format!("#!/bin/sh\n{body}\n")).expect("the script is written");
-    fs::set_permissions(place, fs::Permissions::from_mode(0o755)).expect("the script runs");
+    // A child writes it: a descriptor of this process's own would be inherited by another test's
+    // fork, and running the script would then fail with "Text file busy".
+    let mut writer = Command::new("sh")
+        .args(["-c", "cat > \"$1\" && chmod 755 \"$1\"", "sh"])
+        .arg(place)
+        .stdin(Stdio::piped())
+        .spawn()
+        .expect("the writer starts");
+    writer
+        .stdin
+        .take()
+        .expect("the writer's input")
+        .write_all(format!("#!/bin/sh\n{body}\n").as_bytes())
+        .expect("the script is sent");
+    assert!(writer.wait().expect("the writer ends").success());
 }
 
 /// A stand-in SDK checkout standing at a set index's `base/app-sdk`: the scaffold stub records
