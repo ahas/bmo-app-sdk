@@ -1,10 +1,11 @@
 # What attaches
 
-A service plugs into a BMO host by telling the account service what it is, what others may link to it
-and what screens it offers. Nothing on the account service or the console names it beforehand. This is
-the contract's one text; the client of it is the crate `bmo-app-attach` (`crates/attach`), which a
-service takes with or without the skeleton, and a service on the skeleton only writes `[attach]` in its
-manifest (`docs/manifest.md`).
+A service plugs into a BMO host by telling the account service what it is and what others may link to
+it. Nothing on the account service names it beforehand. Its screens and their panels are stated apart,
+in its console bundle's manifest, which a console reads at the address the service's install writes into
+the console's settings. This is the contract's one text; the client of it is the crate `bmo-app-attach`
+(`crates/attach`), which a service takes with or without the skeleton, and a service on the skeleton
+only writes `[attach]` in its manifest (`docs/manifest.md`).
 
 ## Who calls
 
