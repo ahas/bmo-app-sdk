@@ -3,7 +3,7 @@
 //! script made runnable, so these tests stand only where a platform runs such a script.
 #![cfg(unix)]
 
-mod support;
+use crate::support;
 
 #[test]
 fn declare_writes_then_reports_in_step() {

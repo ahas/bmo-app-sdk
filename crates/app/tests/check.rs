@@ -4,7 +4,7 @@
 //! where a platform runs them.
 #![cfg(unix)]
 
-mod support;
+use crate::support;
 
 #[test]
 fn check_passes_where_the_readings_stand_and_the_repository_agrees() {

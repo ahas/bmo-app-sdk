@@ -5,6 +5,15 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+# One test target, tests/main.rs (bmo-chat's docs/conventions.md, 「Rust builds」).
+autotests = false
+
+[lib]
+test = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
 
 [dependencies]
 # The delegation chain's client, the one base library the skeleton takes (bmo-chat's docs/chain.md).

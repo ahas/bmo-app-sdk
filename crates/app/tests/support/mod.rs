@@ -3,8 +3,6 @@
 //! so no run ever reaches the real machine's register. The folder is taken down whole when
 //! the world ends.
 
-#![allow(dead_code)]
-
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -32,7 +30,7 @@ pub struct World {
 impl World {
     /// A fresh world named for its test; whatever stood under that name before is gone.
     pub fn new(name: &str) -> World {
-        let root = std::env::temp_dir().join(format!("bmo-app-test-{name}"));
+        let root = std::env::temp_dir().join(format!("bmo-app-test-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let world = World {
             home: root.join("home"),

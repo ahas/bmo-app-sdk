@@ -4,8 +4,7 @@
 //! written out by a script made runnable, so these tests stand only where a platform runs one.
 #![cfg(unix)]
 
-mod support;
-
+use crate::support;
 use std::fs;
 
 #[test]

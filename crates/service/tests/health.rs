@@ -47,16 +47,10 @@ async fn the_site_check_passes_where_health_and_the_root_answer() {
 
 #[tokio::test]
 async fn a_check_fails_where_nothing_listens() {
-    // Bound and dropped at once: the port stands free and refuses every connection.
-    let address = {
-        let listener = TcpListener::bind("127.0.0.1:0")
-            .await
-            .expect("an ephemeral port");
-        listener.local_addr().expect("its address")
-    };
-    let error = health_check(&format!("http://{address}/api/health"))
+    // The discard port, outside the range handed to a listener that asks for port 0.
+    let error = health_check("http://127.0.0.1:9/api/health")
         .await
-        .expect_err("nothing answers on the free port");
+        .expect_err("nothing answers on the discard port");
     assert!(!error.to_string().is_empty(), "the failure names its cause");
 }
 

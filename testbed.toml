@@ -10,8 +10,8 @@ name = "bmo-app-sdk"
 languages = ["cargo"]
 
 [check]
-# The English-only rule, the layout, the dependencies the manifests name, and personal data.
-quick = ["korean", "layout", "dependencies", "personal-data"]
+# The English-only rule, the layout, the dependencies the manifests name, personal data, and the build profiles.
+quick = ["korean", "layout", "dependencies", "personal-data", "cargo-profile"]
 korean_ledger = "korean-ledger.json"
 # A base library stands on registry crates alone.
 base_libraries = ["bmo-chain"]

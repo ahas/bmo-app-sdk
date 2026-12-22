@@ -1,0 +1,9 @@
+//! The crate's integration tests, one module a file.
+
+mod branch;
+mod chain;
+mod crud;
+mod envelope;
+mod health;
+mod reach;
+mod serve;

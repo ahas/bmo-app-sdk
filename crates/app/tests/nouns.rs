@@ -2,7 +2,7 @@
 //! is written out by a script made runnable, so this test stands only where a platform runs one.
 #![cfg(unix)]
 
-mod support;
+use crate::support;
 
 #[test]
 fn nouns_answer_the_protocol() {

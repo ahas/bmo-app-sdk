@@ -4,7 +4,7 @@
 //! made runnable, so they stand only where a platform runs one.
 #![cfg(unix)]
 
-mod support;
+use crate::support;
 
 #[test]
 fn new_runs_the_scaffold_with_its_words_and_says_the_steps_left() {

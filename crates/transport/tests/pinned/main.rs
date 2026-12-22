@@ -1,6 +1,6 @@
-//! The machine's own switch back to TCP. This file holds one test alone, because it sets a setting of
-//! the whole process that every other test of these files would read as it stands. The switch is
-//! asked of a socket road, so the file stands only where the platform has one.
+//! The machine's own switch back to TCP. This target holds one test alone, because it sets a setting
+//! of the whole process that any other test sharing it would read as it stands. The switch is asked
+//! of a socket road, so the target stands only where the platform has one.
 #![cfg(unix)]
 
 use axum::routing::get;
@@ -8,7 +8,7 @@ use bmo_app_transport::{beside, client, path_for};
 
 #[tokio::test]
 async fn a_process_pinned_to_tcp_answers_no_socket_and_takes_none() {
-    // SAFETY: this binary's one test, so nothing else in this process reads the setting as it moves.
+    // SAFETY: this target's one test, so nothing else in this process reads the setting as it moves.
     unsafe { std::env::set_var("BMO_TRANSPORT", "tcp") };
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let host = listener.local_addr().unwrap().to_string();
