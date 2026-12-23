@@ -23,10 +23,11 @@ id = "shell-syntax"
 command = "for file in bin/*.sh templates/*.sh; do sh -n \"$file\"; done"
 
 [build]
-binaries = ["bmo-app"]
+binaries = ["bmo-app", "bmo-app-declare"]
 
 # The repository runs no service, so the deployment starts no unit. What it deploys is the
-# one command it lends the machine.
+# command it lends the machine, and beside it in the release the `bmo-app-declare` that the
+# deployment steps of repositories with no server run by its deployed path (docs/manifest.md).
 [deploy]
 # Its own root, named for the command (docs/app-command.md, 「How it reaches a machine」).
 root = "~/.local/share/bmo-app"

@@ -64,7 +64,8 @@
   entry command finds unit commands. The link names this repository's deploy tree, whose own
   link stands across releases, so it names whichever release is live and never dangles once an
   older one is pruned. The repository runs no service, starts no unit and installs nothing:
-  this linked command is its only deployment.
+  this linked command is its only linked
+  one; the release also holds `bmo-app-declare`, which deployment steps run by its path.
 - **Its deploy root is `~/.local/share/bmo-app`,** named for the command. An application's build
   reads this repository by the index path `base/app-sdk`, where its own deployment lays the SDK's
   committed tree, so no application's deployment lays anything under the command's root.

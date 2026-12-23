@@ -145,7 +145,8 @@ same change, and the change check catches one left behind.
 
 - **`bmo-app-declare relations <namespace>`** declares the repository's `relations.toml` (another file
   by `--file`) under the key of `<namespace>`, asking again while the account service does not answer;
-  a machine that names no account service declares nothing.
+  a machine that names no account service declares nothing. A deployment step runs it by the path the
+  SDK's deployment lays it at, `~/.local/share/bmo-app/deploy/bin/bmo-app-declare`.
 - **`bmo-app-declare slot <slot> --namespace <namespace>`** prints the address of the first service by
   name that fills the slot, and ends with 3, printing nothing, where none does.
 
