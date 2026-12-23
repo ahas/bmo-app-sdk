@@ -185,8 +185,11 @@ dependencies = [
 name = "bmo-app-declare"
 version = "0.0.0"
 dependencies = [
+ "bmo-app-attach",
  "bmo-app-manifest",
+ "bmo-chain",
  "clap",
+ "tokio",
  "toml 0.9.12+spec-1.1.0",
 ]
 
@@ -195,6 +198,7 @@ name = "bmo-app-manifest"
 version = "0.0.0"
 dependencies = [
  "serde",
+ "serde_json",
  "toml 0.9.12+spec-1.1.0",
 ]
 
