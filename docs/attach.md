@@ -51,9 +51,8 @@ Each part may be left out; a service with none of them attaches as before.
 ## Slots
 
 A slot is a feature a user of it names and any service may fill: `common/<name>` for one services share,
-and `agency/machines`, `agency/cards`, `receiver/speech`, `web/raster` and `web/link-preview`, which the
-platform names for itself. The user knows the slot's name and its routes, never who fills it
-(`docs/slots.md`).
+and `agency/…`, `receiver/…` or `web/…` for one the platform names for itself. The user knows the slot's
+name and its routes, never who fills it; `docs/slots.md` lists every slot with its routes.
 
 - A service that fills a slot states it under `fills`; `bmo-app-attach`'s `Slots` answers who does,
   the first by name or all of them.
