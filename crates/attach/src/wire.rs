@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use bmo_app_manifest::{LinkKind, Offer};
+use bmo_app_manifest::{Fill, LinkKind, Offer, Section};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize)]
@@ -21,6 +21,14 @@ pub struct Attachment {
     pub icon: String,
     #[serde(default)]
     pub links: Vec<LinkKind>,
+    #[serde(default)]
+    pub fills: Vec<Fill>,
+    #[serde(default)]
+    pub section: Option<Section>,
+    #[serde(default)]
+    pub removal: Option<String>,
+    #[serde(default)]
+    pub words: BTreeMap<String, BTreeMap<String, String>>,
 }
 
 #[derive(Deserialize)]

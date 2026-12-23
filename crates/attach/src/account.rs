@@ -5,7 +5,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use bmo_app_manifest::Offer;
-use bmo_chain::{CALLER_KEY, identity_key};
+use bmo_chain::{CALLER_KEY, Chain, Designed, identity_key};
 use reqwest::{Method, RequestBuilder, Response, StatusCode, redirect};
 use serde::de::DeserializeOwned;
 
@@ -119,6 +119,22 @@ impl Account {
                 answered => return answered,
             }
         }
+    }
+
+    /// Declares the unit's whole list of relations, asking again after `pause` while the account service does not
+    /// answer; a refusal is the error.
+    pub async fn declare_when_answered(
+        &self,
+        relations: &[Designed],
+        pause: Duration,
+    ) -> Result<(), Fault> {
+        Chain::new(&self.address, &self.token, "declare", WAIT)
+            .declare_when_answered(&self.key, relations, pause)
+            .await
+            .map_err(|why| match why {
+                bmo_chain::Refused::Unreached(why) => Fault::Unreached(why),
+                bmo_chain::Refused::Answered { status, said } => Fault::Answered { status, said },
+            })
     }
 
     /// Withdraws the unit's own attachment.

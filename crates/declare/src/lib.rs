@@ -8,6 +8,7 @@
 //! belongs to one family (docs/manifest.md): a web half, a console half, or the service
 //! alone, and the family decides what the readings carry.
 
+mod calls;
 mod deploy;
 mod helpers;
 mod holder;
@@ -20,6 +21,7 @@ mod units;
 mod web;
 
 pub use bmo_app_manifest::*;
+pub use calls::*;
 pub(crate) use deploy::*;
 pub(crate) use helpers::*;
 pub(crate) use holder::*;

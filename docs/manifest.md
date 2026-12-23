@@ -138,7 +138,16 @@ same change, and the change check catches one left behind.
   release's manifest in `BMO_ATTACH_MANIFEST`, the skeleton's serving loop states the attachment at
   the address it serves as it starts (`docs/service.md`, 「What attaches」), and the removal script
   withdraws it. A link's `kind` is in the small alphabet and named once, each `name` holds `en` and
-  no empty word, and no icon is empty. An artifact release keeps `bmo-app.toml`.
+  no empty word, and no icon is empty. An artifact release keeps `bmo-app.toml`. The table takes every
+  part of an attachment (`docs/attach.md`).
+
+## What it asks of the account service
+
+- **`bmo-app-declare relations <namespace>`** declares the repository's `relations.toml` (another file
+  by `--file`) under the key of `<namespace>`, asking again while the account service does not answer;
+  a machine that names no account service declares nothing.
+- **`bmo-app-declare slot <slot> --namespace <namespace>`** prints the address of the first service by
+  name that fills the slot, and ends with 3, printing nothing, where none does.
 
 ## An artifact
 

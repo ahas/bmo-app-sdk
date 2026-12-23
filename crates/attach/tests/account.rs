@@ -13,7 +13,7 @@ use axum::routing::{delete, get, put};
 use bmo_app_attach::{Account, Follower, Offer, OwnerChange, Pace};
 use serde_json::json;
 
-async fn stand(app: Router) -> String {
+pub(crate) async fn stand(app: Router) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, app).await });
@@ -25,6 +25,10 @@ fn offer() -> Offer {
         name: BTreeMap::from([("en".to_owned(), "Shelf".to_owned())]),
         icon: "i-shelf".to_owned(),
         links: Vec::new(),
+        fills: Vec::new(),
+        section: None,
+        removal: None,
+        words: BTreeMap::new(),
     }
 }
 

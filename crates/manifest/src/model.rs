@@ -377,6 +377,51 @@ pub struct Offer {
     /// The kinds of thing others may link to.
     #[serde(default)]
     pub links: Vec<LinkKind>,
+    /// The slots the service fills.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fills: Vec<Fill>,
+    /// The console section that opens the service's screen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub section: Option<Section>,
+    /// The path called as an account or a unit is deleted for good.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub removal: Option<String>,
+    /// The fixed sentences the service shows people, by key and then language.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub words: BTreeMap<String, BTreeMap<String, String>>,
+}
+
+/// A slot a service fills.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fill {
+    /// The slot's name, `<owner>/<name>`.
+    pub slot: String,
+    /// What the slot's user is told besides, read by the slot's own contract.
+    #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub settings: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What a person holds on a section until an administrator says otherwise.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SectionDefault {
+    Read,
+    None,
+}
+
+/// The console section that opens a service's screen.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Section {
+    pub id: String,
+    pub default: SectionDefault,
+    /// Whether a call that changes something asks to write the section.
+    #[serde(default)]
+    pub writes: bool,
+    /// The paths that do not ask the section.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub open: Vec<String>,
 }
 
 /// One kind a service lets others link to.

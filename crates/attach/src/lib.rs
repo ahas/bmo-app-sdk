@@ -4,9 +4,11 @@
 
 mod account;
 mod follow;
+mod slots;
 mod wire;
 
 pub use account::{Account, Fault};
-pub use bmo_app_manifest::{LinkKind, Offer};
+pub use bmo_app_manifest::{Fill, LinkKind, Offer, Section, SectionDefault};
 pub use follow::{Follower, Pace};
+pub use slots::Slots;
 pub use wire::{Access, Attachment, OwnerChange, OwnerRead, OwnerWrite, Person};
