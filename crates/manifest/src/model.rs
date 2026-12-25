@@ -345,6 +345,9 @@ pub struct Memory {
     /// Whether the row stands before every turn.
     #[serde(default)]
     pub always: bool,
+    /// The old form's one situation in words, which the brain reads as that situation standing before every turn.
+    #[serde(default)]
+    pub recall_condition: Option<String>,
     /// What to do in it, one English sentence.
     pub text: String,
     /// The row's importance, the brain's default where none is named.

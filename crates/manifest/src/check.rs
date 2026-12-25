@@ -207,7 +207,10 @@ impl Manifest {
                 memory.key
             ));
         }
-        let ties = || memory.situations.iter().chain(&memory.matters);
+        let ties = || {
+            let words = memory.situations.iter().chain(&memory.matters);
+            words.chain(&memory.recall_condition)
+        };
         if (!memory.always && ties().next().is_none())
             || ties().any(|words| words.trim().is_empty())
             || memory.text.trim().is_empty()

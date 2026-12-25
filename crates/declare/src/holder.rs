@@ -25,6 +25,9 @@ pub(crate) fn render_holder(m: &Manifest) -> Option<String> {
             quote(memory.kind.word()),
             quote(&memory.text)
         );
+        if let Some(condition) = &memory.recall_condition {
+            let _ = writeln!(out, "recall_condition = {}", quote(condition));
+        }
         for (name, words) in [
             ("situations", &memory.situations),
             ("matters", &memory.matters),

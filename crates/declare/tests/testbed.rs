@@ -64,6 +64,21 @@ fn the_holder_line_is_rendered_into_the_set_the_brain_declares() {
 }
 
 #[test]
+fn a_holder_line_of_the_old_form_is_read_and_written_as_it_stands() {
+    let old = WEB_MANIFEST.replace(
+        "situations = [\"a widget to make or read\"]",
+        "recall_condition = \"a widget to make or read\"",
+    );
+    let holder: toml::Table = generated_for(&old, "deploy/brain-holder.toml")
+        .parse()
+        .expect("the holder set is TOML");
+    assert_eq!(
+        holder["memory"][0]["recall_condition"].as_str(),
+        Some("a widget to make or read")
+    );
+}
+
+#[test]
 fn a_console_manifest_reads_the_familys_own_testbed() {
     let testbed = generated_for(CONSOLE_MANIFEST, "testbed.toml");
     let parsed: toml::Value = toml::from_str(&testbed).expect("the reading is valid TOML");

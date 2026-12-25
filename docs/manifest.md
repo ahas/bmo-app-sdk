@@ -169,7 +169,9 @@ same change, and the change check catches one left behind.
   `situations`, broad frames, and `matters`, what it is about, each a list of English words,
   and `always = true` for a row that must stand before every turn. A manifest naming a holder
   names exactly one row, and a row with no holder, a key of another holder's, none of the
-  three, or an empty word or sentence is refused.
+  three, or an empty word or sentence is refused. A row of the old form, naming one
+  `recall_condition` in words, reads as that situation standing before every turn and is
+  written to the holder line as it stands.
 - **How its tools are used is the service's skills',** never its holder line. A `[[skill]]`
   names a skill by `name`, in the small alphabet, and `dir`, a `skills/<name>` folder of the
   repository holding the skill's `SKILL.md`. The release carries the folder into the
