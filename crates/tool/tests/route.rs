@@ -2,9 +2,9 @@ use std::sync::{Arc, Mutex};
 
 use axum::Router;
 use axum::http::{HeaderMap, StatusCode};
-use axum::routing::get;
+use axum::routing::{get, post};
 use bmo_app_tool::route::{Answer, Handed, Service, Session, Unit, answered, holder, service};
-use serde_json::{Map, json};
+use serde_json::{Map, Value, json};
 
 #[tokio::test]
 async fn another_protocol_is_refused_before_the_call_is_answered() {
@@ -104,6 +104,66 @@ async fn a_refusal_says_who_may_and_what_next() {
     assert_eq!(
         answer,
         Err("Refused. Who may: the owner. Next: Ask them. (not-yours)".to_owned())
+    );
+}
+
+// A service taking `taken` alone, keeping the bearer and body of each call.
+async fn drafted(taken: &'static str) -> (Vec<(String, String)>, Result<Value, String>) {
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let seen = calls.clone();
+    let router = Router::new().route(
+        "/things",
+        post(move |headers: HeaderMap, body: String| async move {
+            let bearer = headers["authorization"].to_str().expect("text").to_owned();
+            seen.lock()
+                .expect("unpoisoned")
+                .push((bearer.clone(), body));
+            if bearer == taken {
+                (StatusCode::OK, "{}")
+            } else {
+                (StatusCode::FORBIDDEN, r#"{"code":"no","error":"Refused."}"#)
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("a port");
+    let url = format!("http://{}", listener.local_addr().expect("its address"));
+    tokio::spawn(async move { axum::serve(listener, router).await });
+    let service = Service {
+        name: "sample",
+        url: url.clone(),
+        bearer: "new-key".to_owned(),
+        old_token: Some("old-token".to_owned()),
+    };
+    let draft = Map::from_iter([("first".to_owned(), json!("2026-11-20"))]);
+
+    let answer = service
+        .call("tester", "POST", &format!("{url}/things"), draft)
+        .await;
+
+    let calls = calls.lock().expect("unpoisoned").clone();
+    (calls, answer)
+}
+
+#[tokio::test]
+async fn the_retry_carries_the_same_body_and_a_second_refusal_stands() {
+    let body = r#"{"first":"2026-11-20"}"#.to_owned();
+    let both = [
+        ("Bearer new-key".to_owned(), body.clone()),
+        ("Bearer old-token".to_owned(), body),
+    ];
+
+    let (calls, answer) = drafted("Bearer old-token").await;
+    assert_eq!(calls, both);
+    assert_eq!(answer, Ok(json!({})));
+
+    let (calls, answer) = drafted("Bearer neither").await;
+    assert_eq!(calls, both);
+    let why = answer.expect_err("the refusal stands");
+    assert!(
+        !why.contains("new-key") && !why.contains("old-token"),
+        "{why}"
     );
 }
 
