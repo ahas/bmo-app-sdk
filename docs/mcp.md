@@ -12,4 +12,5 @@ tool list.
 - **A tool that is not listed** is refused as invalid parameters, in the service's own sentence.
 - **The failure of a thin tool** is its arguments not being the tool's shape, told as `bad-request`, or
   what the service's client came to: the status with the code and error the service answered, else the
-  sentence saying why nothing answered.
+  sentence saying why nothing answered. A service whose client is `bmo-app-client` takes this reading of
+  its call error with the `client` feature.

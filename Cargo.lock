@@ -406,9 +406,12 @@ dependencies = [
 name = "bmo-app-mcp"
 version = "0.0.0"
 dependencies = [
+ "bmo-app-client",
+ "bmo-app-mcp",
  "bmo-app-openapi",
  "rmcp",
  "schemars",
+ "serde",
  "serde_json",
 ]
 

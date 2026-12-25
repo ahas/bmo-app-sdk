@@ -15,11 +15,19 @@ test = false
 name = "main"
 path = "tests/main.rs"
 
+[features]
+# A tool's failure told from `bmo-app-client`'s own call error.
+client = ["dep:bmo-app-client", "dep:serde"]
+
 [dependencies]
+bmo-app-client = { path = "../client", optional = true }
 bmo-app-openapi = { path = "../openapi" }
 rmcp = { version = "3.5.1", default-features = false, features = ["server", "transport-io"] }
 schemars = "1.2.3"
+serde = { version = "1.0.229", optional = true }
 serde_json = "1.0.154"
 
 [dev-dependencies]
+bmo-app-client = { path = "../client" }
+bmo-app-mcp = { path = ".", features = ["client"] }
 schemars = { version = "1.2.3", features = ["derive"] }
