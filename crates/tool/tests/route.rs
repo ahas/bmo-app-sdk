@@ -144,6 +144,13 @@ fn the_key_goes_first_and_the_token_stands_behind_it_only_where_it_differs() {
     let why = service(&session, &UNIT).expect_err("the token does not take its place");
     assert!(why.contains("cannot be read"), "{why}");
     assert!(service(&Session::<()>::default(), &UNIT).is_err());
+    std::fs::remove_file(root.join("env/sample.env")).expect("the env file goes");
+    std::fs::create_dir(root.join("env/sample.env")).expect("an env file that cannot be read");
+    let why = service(&session, &UNIT).expect_err("an unreadable file is not an empty one");
+    assert!(
+        why.contains("sample.env") && why.contains("cannot be read"),
+        "{why}"
+    );
 
     std::fs::remove_dir_all(&root).expect("the scratch folder goes");
 }
