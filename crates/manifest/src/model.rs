@@ -336,8 +336,15 @@ pub struct Memory {
     /// What kind of row it is.
     #[serde(rename = "type")]
     pub kind: MemoryType,
-    /// The situation that calls for the service, in a few English words.
-    pub recall_condition: String,
+    /// The situations that call for the service, each a broad frame in English words.
+    #[serde(default)]
+    pub situations: Vec<String>,
+    /// The matters that call for it, each in English words; a row naming one attaches by its matters alone.
+    #[serde(default)]
+    pub matters: Vec<String>,
+    /// Whether the row stands before every turn.
+    #[serde(default)]
+    pub always: bool,
     /// What to do in it, one English sentence.
     pub text: String,
     /// The row's importance, the brain's default where none is named.

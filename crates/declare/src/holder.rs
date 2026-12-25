@@ -20,12 +20,23 @@ pub(crate) fn render_holder(m: &Manifest) -> Option<String> {
     for memory in &m.memory {
         let _ = write!(
             out,
-            "\n[[memory]]\nkey = {}\ntype = {}\nrecall_condition = {}\ntext = {}\n",
+            "\n[[memory]]\nkey = {}\ntype = {}\ntext = {}\n",
             quote(&memory.key),
             quote(memory.kind.word()),
-            quote(&memory.recall_condition),
             quote(&memory.text)
         );
+        for (name, words) in [
+            ("situations", &memory.situations),
+            ("matters", &memory.matters),
+        ] {
+            if !words.is_empty() {
+                let words: Vec<String> = words.iter().map(|words| quote(words)).collect();
+                let _ = writeln!(out, "{name} = [{}]", words.join(", "));
+            }
+        }
+        if memory.always {
+            out.push_str("always = true\n");
+        }
         if let Some(importance) = memory.importance {
             let _ = writeln!(out, "importance = {importance}");
         }

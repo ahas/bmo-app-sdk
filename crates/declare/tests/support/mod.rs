@@ -39,7 +39,7 @@ dir = "skills/widget-usage"
 [[memory]]
 key = "widget.when"
 type = "check"
-recall_condition = "a widget to make or read"
+situations = ["a widget to make or read"]
 text = "A widget request goes to the widget service."
 importance = 7
 "#;

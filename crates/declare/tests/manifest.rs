@@ -64,14 +64,14 @@ fn a_manifest_that_does_not_hold_together_is_refused_naming_why() {
         ),
         (
             format!(
-                "{WEB_MANIFEST}\n[[memory]]\nkey = \"widget.more\"\ntype = \"tip\"\nrecall_condition = \"x\"\ntext = \"y\"\n"
+                "{WEB_MANIFEST}\n[[memory]]\nkey = \"widget.more\"\ntype = \"tip\"\nsituations = [\"x\"]\ntext = \"y\"\n"
             ),
             "holds one line",
         ),
         (
             web(
-                "recall_condition = \"a widget to make or read\"",
-                "recall_condition = \" \"",
+                "situations = [\"a widget to make or read\"]",
+                "situations = [\" \"]",
             ),
             "one of them is empty",
         ),

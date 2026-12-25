@@ -207,9 +207,13 @@ impl Manifest {
                 memory.key
             ));
         }
-        if memory.recall_condition.trim().is_empty() || memory.text.trim().is_empty() {
+        let ties = || memory.situations.iter().chain(&memory.matters);
+        if (!memory.always && ties().next().is_none())
+            || ties().any(|words| words.trim().is_empty())
+            || memory.text.trim().is_empty()
+        {
             return Err(format!(
-                "memory {} names the situation and what to do in it, and one of them is empty",
+                "memory {} names when it is needed and what to do then, and one of them is empty",
                 memory.key
             ));
         }

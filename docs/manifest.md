@@ -60,7 +60,7 @@ refused.
 | `extension` | string | The store manifest that stands the service as a built-in extension, `bmo-extension.toml`, the one name it holds beside this manifest (「The store manifest」 below) |
 | `checkout` | path | Where the repository's checkout stands on the machine; removal takes that line out of the machine's checkout register |
 | `[[skill]]` | table | A skill of the service's, `name` and `dir` (「The holder line and the skills」 below) |
-| `[[memory]]` | table | The service's holder line, `key`, `type`, `recall_condition`, `text` and `importance` (「The holder line and the skills」 below) |
+| `[[memory]]` | table | The service's holder line, `key`, `type`, `text`, `situations`, `matters`, `always` and `importance` (「The holder line and the skills」 below) |
 | `[artifact]` | table | The release a person's machine runs, packed whole on the building machine (bmo-testbed's `docs/artifacts.md`): `keep`, the release's folders and files kept beside the binaries, and `runtimes`, the runtimes it carries (「An artifact」 below) |
 | `settle` | string | The words of the application's own binary that bring the deployed settings an earlier install wrote to what the release reads, such as keys a later release reads that the install's settings text gained since; run from the release as a before-flip deploy step at every deployment, its failure stopping the flip. None where none is named |
 | `[attach]` | table | What the service tells the account service it offers (`docs/attach.md`): `name`, a table by language with `en`; `icon`; and `[[attach.links]]`, each a `kind`, its `name` by language, its `icon` and `tab` |
@@ -164,10 +164,12 @@ same change, and the change check catches one left behind.
 - **A service tells every agent when to reach for it in one line,** its holder line: the one
   `[[memory]]` row its `holder` holds in every agent's brain. Its `key` is the holder's own,
   `<holder>.<word>`; its `type` is `tip`, a guide to follow, or `check`, a thing to verify each
-  time; its `recall_condition` is the situation that calls for the service in a few English
-  words; its `text` is what to do in it, one English sentence; `importance` stands where the
-  brain's default does not fit. A manifest naming a holder names exactly one row, and a row
-  with no holder, a key of another holder's, or an empty situation or sentence is refused.
+  time; its `text` is what to do, one English sentence; `importance` stands where the
+  brain's default does not fit. When it is needed is said by the brain's nodes:
+  `situations`, broad frames, and `matters`, what it is about, each a list of English words,
+  and `always = true` for a row that must stand before every turn. A manifest naming a holder
+  names exactly one row, and a row with no holder, a key of another holder's, none of the
+  three, or an empty word or sentence is refused.
 - **How its tools are used is the service's skills',** never its holder line. A `[[skill]]`
   names a skill by `name`, in the small alphabet, and `dir`, a `skills/<name>` folder of the
   repository holding the skill's `SKILL.md`. The release carries the folder into the

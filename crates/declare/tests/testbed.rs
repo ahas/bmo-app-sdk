@@ -57,7 +57,7 @@ fn the_holder_line_is_rendered_into_the_set_the_brain_declares() {
     assert_eq!(row["key"].as_str(), Some("widget.when"));
     assert_eq!(row["type"].as_str(), Some("check"));
     assert_eq!(
-        row["recall_condition"].as_str(),
+        row["situations"][0].as_str(),
         Some("a widget to make or read")
     );
     assert_eq!(row["importance"].as_integer(), Some(7));
@@ -253,7 +253,7 @@ fn a_manifest_naming_a_settle_runs_it_first_before_the_flip() {
 #[test]
 fn a_manifest_naming_a_holder_declares_it_after_health_and_withdraws_it_on_removal() {
     let held = format!(
-        "{}\n[[memory]]\nkey = \"qa-console.when\"\ntype = \"tip\"\nrecall_condition = \"a console screen\"\ntext = \"Open it in the console.\"\n",
+        "{}\n[[memory]]\nkey = \"qa-console.when\"\ntype = \"tip\"\nsituations = [\"a console screen\"]\ntext = \"Open it in the console.\"\n",
         console_with("holder = \"qa-console\"\n")
     );
     let declare = deploy_step(&held, "holder-declare").expect("a holder-declare step");
