@@ -19,6 +19,7 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 - From `bmo-app-transport`: `Serving::socket_paths` and `Standing::path`.
 - From `bmo-app-manifest`: `Manifest::holds`, `RunningWork::word`, `default_bundle`, and
   `home_paths`, in whose place stand `deploy_home` and `data_home`.
+- From `bmo-app.toml`'s `[[memory]]` row: `recall_condition`; `situations` and `always` say it.
 - From `bmo-app`: the public modules `register` and `verbs`; the library answers through `run`.
 
 ### Changes
