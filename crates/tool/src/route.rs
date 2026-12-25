@@ -108,6 +108,17 @@ pub struct Service {
     pub old_token: Option<String>,
 }
 
+// The bearer and the old token are secrets, so they are never printed.
+impl std::fmt::Debug for Service {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("Service")
+            .field("name", &self.name)
+            .field("url", &self.url)
+            .finish_non_exhaustive()
+    }
+}
+
 /// The data root the tool's record hands in as `BMO_DATA_DIR`; a record that hands none is a failure naming it.
 pub fn data_root<L>(session: &Session<L>) -> Result<PathBuf, String> {
     session

@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 use axum::Router;
 use axum::http::{HeaderMap, StatusCode};
 use axum::routing::get;
-use bmo_app_tool::route::{Answer, Handed, Service, answered, holder};
+use bmo_app_tool::route::{Answer, Handed, Service, Session, Unit, answered, holder, service};
 use serde_json::{Map, json};
 
 #[tokio::test]
@@ -74,4 +74,41 @@ async fn the_old_token_is_tried_once_after_401_and_403_alone() {
     let (bearers, answered) = asked_with(StatusCode::INTERNAL_SERVER_ERROR).await;
     assert_eq!(bearers, ["Bearer key"]);
     assert!(!answered);
+}
+
+const UNIT: Unit = Unit {
+    name: "sample",
+    env_file: "env/sample.env",
+    address_variable: "SAMPLE_ADDRESS",
+    token_variable: "SAMPLE_TOKEN",
+};
+
+#[test]
+fn the_key_goes_first_and_the_token_stands_behind_it_only_where_it_differs() {
+    let root = std::env::temp_dir().join(format!("bmo-app-tool-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("env/identity")).expect("a scratch folder");
+    let mut session: Session = Session::default();
+    session
+        .variables
+        .insert("BMO_DATA_DIR".to_owned(), root.display().to_string());
+    let chosen = |key: Option<&str>, token: &str| {
+        let env = format!("SAMPLE_ADDRESS=http://127.0.0.1:80/\nSAMPLE_TOKEN={token}\n");
+        std::fs::write(root.join("env/sample.env"), env).expect("the env file");
+        let key_file = root.join("env/identity/agency.token");
+        match key {
+            Some(key) => std::fs::write(&key_file, key).expect("the key file"),
+            None => _ = std::fs::remove_file(&key_file),
+        }
+        service(&session, &UNIT).map(|service| (service.bearer, service.old_token))
+    };
+    let pair = |bearer: &str, old: Option<&str>| Ok((bearer.to_owned(), old.map(str::to_owned)));
+
+    assert_eq!(chosen(Some("key\n"), "token"), pair("key", Some("token")));
+    assert_eq!(chosen(Some("same"), "same"), pair("same", None));
+    assert_eq!(chosen(None, "token"), pair("token", None));
+    assert!(chosen(Some(" "), "token").is_err());
+    assert!(chosen(None, "").is_err());
+    assert!(service(&Session::<()>::default(), &UNIT).is_err());
+
+    std::fs::remove_dir_all(&root).expect("the scratch folder goes");
 }

@@ -1,8 +1,8 @@
 //! The env files of a machine: one read, one written for a service's tool program.
 
-use std::io::Write;
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+#[cfg(unix)]
+use std::{io::Write, os::unix::fs::OpenOptionsExt, os::unix::fs::PermissionsExt, path::Path};
 
 /// What writing an env file came to, and where it stands.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,6 +34,8 @@ pub fn env_text(file: &str, address: (&str, &str), token: (&str, &str)) -> Resul
     ))
 }
 
+// Writing the file rests on Unix file modes; reading one stands on every platform.
+#[cfg(unix)]
 /// The env file `file` written under `data_root`, readable by its owner alone, where it would change.
 pub fn write_env(
     data_root: &Path,
@@ -53,6 +55,7 @@ pub fn write_env(
     Ok(Written::Written(path))
 }
 
+#[cfg(unix)]
 // The mode is set before the token is written, on a file that already stood too.
 fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
     let mut file = std::fs::OpenOptions::new()

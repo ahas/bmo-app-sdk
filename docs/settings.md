@@ -22,6 +22,7 @@ A service writes the address and the token its tool program reads into a file un
 address first, as `NAME=value` lines standing bare: a value that is empty or holds whitespace, a quote,
 `#`, `$` or `\` is refused. The file is readable and written by its owner alone and is rewritten only
 where its text would change.
+Writing it stands on a Unix platform alone; the rest of the crate builds on every platform.
 
 ## Reading an env file
 
