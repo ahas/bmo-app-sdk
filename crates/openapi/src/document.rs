@@ -2,7 +2,7 @@
 
 use schemars::generate::SchemaGenerator;
 use schemars::{JsonSchema, Schema};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 /// A JSON body of type `T`.
 pub fn content<T: JsonSchema>(generator: &mut SchemaGenerator) -> Option<Value> {
@@ -64,6 +64,63 @@ pub fn query<Q: JsonSchema>(generator: &mut SchemaGenerator) -> Vec<Value> {
 /// The query parameters of `Q`, every one optional.
 pub fn optional_query<Q: JsonSchema>(generator: &mut SchemaGenerator) -> Vec<Value> {
     parameters(&Q::json_schema(generator).to_value(), |_| false)
+}
+
+/// The query parameters of the query object `query`, the description moved beside the schema and null
+/// dropped from a nullable type and a nullable reference, since a query parameter is never sent as null.
+pub fn narrowed_query(query: Schema) -> Vec<Value> {
+    let query = query.to_value();
+    let required: Vec<&str> = query
+        .get("required")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    let Some(properties) = query.get("properties").and_then(Value::as_object) else {
+        return Vec::new();
+    };
+
+    properties
+        .iter()
+        .map(|(name, schema)| {
+            let mut schema = schema.as_object().cloned().unwrap_or_default();
+            let description = schema.remove("description");
+            if let Some(Value::Array(choices)) = schema.get("anyOf") {
+                let choices: Vec<&Value> = choices
+                    .iter()
+                    .filter(|choice| choice["type"] != "null")
+                    .collect();
+                if let [single] = choices[..]
+                    && let Some(single) = single.as_object()
+                {
+                    schema = single.clone();
+                }
+            }
+            if let Some(Value::Array(types)) = schema.get("type") {
+                let types: Vec<Value> = types
+                    .iter()
+                    .filter(|kind| kind.as_str() != Some("null"))
+                    .cloned()
+                    .collect();
+                let single = if types.len() == 1 {
+                    types[0].clone()
+                } else {
+                    Value::Array(types)
+                };
+                schema.insert("type".into(), single);
+            }
+            let mut parameter = Map::new();
+            parameter.insert("name".into(), json!(name));
+            parameter.insert("in".into(), json!("query"));
+            parameter.insert("required".into(), json!(required.contains(&name.as_str())));
+            if let Some(description) = description {
+                parameter.insert("description".into(), description);
+            }
+            parameter.insert("schema".into(), Value::Object(schema));
+            Value::Object(parameter)
+        })
+        .collect()
 }
 
 /// Two parameter lists as one.

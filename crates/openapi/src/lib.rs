@@ -5,7 +5,8 @@ mod plugin;
 mod schema;
 
 pub use document::{
-    content, error_answer, optional_query, path_parameter, path_parameter_of, query, with,
+    content, error_answer, narrowed_query, optional_query, path_parameter, path_parameter_of,
+    query, with,
 };
 pub use plugin::{Declares, Inputs, answered};
 pub use schema::{generated, generator, standing_alone};

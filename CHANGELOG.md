@@ -7,6 +7,11 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ### Added
 
+- `bmo-app-store` (`docs/store.md`), `bmo-app-call` (`docs/call.md`), `bmo-app-record`
+  (`docs/record.md`) and `bmo-app-keepalive` (`docs/keepalive.md`). `bmo-app-transport` tells which
+  addresses are the internet's, `bmo-app-openapi` writes query parameters with null dropped, and
+  `bmo-app-testing` runs a test alone, checks a deployment's platform-mode step and, behind `postgres`,
+  makes scratch databases.
 - `bmo-app-attach`, the client of what attaches (`docs/attach.md`): attachments, owner records and
   following them. `bmo-app.toml` takes `[attach]`, the skeleton states it as it serves, and the
   removal script withdraws it.

@@ -18,7 +18,8 @@ service writes its own routes, its codes and how a route's operation is put toge
 - **Query parameters** come one for each field of the query's type, in three forms a service's document
   keeps one of: with `required` read off the type and the description repeated beside the schema; every
   one optional; or the description moved out of the schema and a nullable type narrowed, since a query
-  parameter is sent or left out and never sent as null.
+  parameter is sent or left out and never sent as null. That last form also stands alone, over a query
+  object's schema already written, and narrows a nullable reference as it does a nullable type.
 - **An error answer** is the error shape described by its codes' meanings: one line a code, taken from
   the service's table, or, for a harness plugin's document, a bulleted list where several codes share a
   status.
