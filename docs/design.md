@@ -51,6 +51,9 @@ flowchart TD
   S[bmo-app-service, the Rust skeleton] --> A[the application's binary]
   X[bmo-app-transport, the road between units] --> S
   X --> P[the application's published client]
+  G[bmo-app-settings] --> A
+  E[bmo-app-events] --> A
+  O[bmo-app-openapi] --> A
   C[bmo-app, the application command] --> D
   C --> N[bin/new-app.sh, the scaffold]
 ```
@@ -61,6 +64,9 @@ flowchart TD
 | `crates/declare` | The generator binary `bmo-app-declare`: reads a manifest, writes or checks its readings; its library holds the readings' read, check and write, and one renderer a reading (the testbed declaration, the install declaration, the systemd units, the brain holder set, the web scaffold's defaults and the removal script), each a module of its own |
 | `crates/service` | The library `bmo-app-service`: the runtime devices every service takes, which are the answer envelope, the refusal and the notice, the delegation chain's reach with its default refusal, the five-verb frame with its patch, the branch running work takes and the serving loop that stops by it, and the health verb's checks (`docs/service.md`) |
 | `crates/attach` | The library `bmo-app-attach`: the client of what attaches, which states and withdraws an attachment, reads the list, writes and reads owner records and follows them (`docs/attach.md`); a service takes it alone, as it takes the transport |
+| `crates/settings` | The library `bmo-app-settings`: the layered read of a service's settings, its tool's env file, the env-file reader, and the tidying of what an earlier release wrote (`docs/settings.md`) |
+| `crates/events` | The library `bmo-app-events`: the window of the events a service publishes, the live tail after a number and the server-sent event (`docs/events.md`) |
+| `crates/openapi` | The library `bmo-app-openapi`: the generator of schemas, a schema made to stand on its own, and the parts of an API document's routes (`docs/openapi.md`) |
 | `crates/transport` | The library `bmo-app-transport`: the road under a call between units, the socket a unit answers beside its port and the client that takes it, and the one opening of a path a caller names (`docs/transport.md`). The skeleton serves through it, and a published client takes it alone, so a caller needs none of the skeleton to travel a socket |
 | `crates/app` | The unit command `bmo-app`: the `bmo app` verbs that front the scaffold and the generator from one place (`docs/app-command.md`) |
 | `templates/` | The text every application's removal script, web check and web defaults are made of |

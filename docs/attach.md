@@ -36,6 +36,15 @@ states; a console sends its own key to the address a service attaches.
 - A service states its attachment each time it starts, asking again while the account service does not
   answer; a refusal is not asked again.
 
+## What the client gives a service that states its own
+
+- **The address of a listener** is `http://` and the address it listens on, the loopback's `127.0.0.1`
+  where it listens on every address; `announce_listening` states an attachment there, asking again as
+  above.
+- **The words of an attachment** may stand in one TOML file a language, `name` and a `[words]` table of
+  sentences by key; the pack reader puts them into the attachment's `name` and `words`, and refuses a
+  file holding anything else.
+
 ## What an attachment states besides
 
 Each part may be left out; a service with none of them attaches as before.

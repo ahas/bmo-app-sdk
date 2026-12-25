@@ -10,6 +10,9 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 - `bmo-app-attach`, the client of what attaches (`docs/attach.md`): attachments, owner records and
   following them. `bmo-app.toml` takes `[attach]`, the skeleton states it as it serves, and the
   removal script withdraws it.
+- `bmo-app-settings` (`docs/settings.md`), `bmo-app-events` (`docs/events.md`) and `bmo-app-openapi`
+  (`docs/openapi.md`). `bmo-app-service` reads a call's credential, and `bmo-app-attach` states a
+  listener's address and reads attachment words.
 
 ### Removed
 

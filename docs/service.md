@@ -3,8 +3,8 @@
 - **A library every BMO service's binary stands on,** system services and applications alike,
   for the parts of a service that are the same in all of them: the JSON envelope every API
   answer travels in, the refusal and the notice, the delegation chain's reach, the five-verb
-  frame and its patch, the branch running work takes, the serving loop that stops by it, and
-  the health verb's checks. The service writes what its routes answer and whose its rows are;
+  frame and its patch, the branch running work takes, the serving loop that stops by it, the
+  health verb's checks and the reading of a call's credential. The service writes what its routes answer and whose its rows are;
   the shape of an answer, a refusal, a change, a stop and a readiness read is here.
 - **Each device is a default the service keeps unless its own policy says otherwise,** and it
   supplies the extension point that policy fills; the skeleton names no service.
@@ -29,6 +29,15 @@
 - **A notice carries the fact and the step it calls for.** A `Notice` is the fact of what changed, `next`, the
   step its reader takes now, and `why` where the fact alone does not say; its `text` is the three as one text,
   the next step on a line opening `Next:`. The application hands that text to whatever carries the notice.
+
+## The credential
+
+- **A call's bearer** is the text after `Bearer ` in `Authorization`, trimmed; a header's text is taken
+  trimmed, and a blank one is none.
+- **`credential` names what a call came in under,** tried in this order: the service token, the console's
+  credential, else a unit's own key, which the account service answers for. A token the service holds
+  empty matches nothing. A call with no bearer, or an empty one, has no credential, and the service
+  answers it 401 in its own words.
 
 ## The delegation chain
 

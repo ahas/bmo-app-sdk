@@ -3,6 +3,7 @@
 mod announce;
 mod branch;
 mod chain;
+mod credential;
 mod crud;
 mod envelope;
 mod health;

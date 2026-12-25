@@ -1,0 +1,25 @@
+[package]
+name = "bmo-app-settings"
+description = "A service's settings and the files around them: the layered read, the tool's env file, the env-file reader and the tidying of what an earlier release wrote"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+# One test target, tests/main.rs (bmo-chat's docs/conventions.md, 「Rust builds」).
+autotests = false
+
+[lib]
+test = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[dependencies]
+config = { version = "0.15", default-features = false, features = ["toml"] }
+serde = "1.0.229"
+# Editing a settings file with its comments kept.
+toml_edit = { version = "0.22.27", default-features = false, features = ["parse", "display"] }
+
+[dev-dependencies]
+serde = { version = "1.0.229", features = ["derive"] }

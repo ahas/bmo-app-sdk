@@ -3,7 +3,7 @@
 //! refusal that says who may and what next, the notice with its next step, the delegation
 //! chain's reach with its default refusal, the five-verb frame with its patch, the branch
 //! running work takes, the attachment stated as it serves, the serving loop that stops by it and answers the machine's socket beside
-//! the address, and the health verb's checks.
+//! the address, the health verb's checks and the reading of a call's credential.
 //!
 //! What an application's own domain answers with is the application's; this crate answers
 //! with the shape every application's answers share.
@@ -12,6 +12,7 @@ mod announce;
 mod answer;
 mod branch;
 mod chain;
+mod credential;
 pub mod crud;
 mod health;
 mod serve;
@@ -27,6 +28,7 @@ pub use chain::{
     Resolution, Scope, Subject, Verdict, allows, identity_key, opens_to_anyone, path_of,
     read_designed, refused, subtree, unchecked,
 };
+pub use credential::{Credential, bearer, credential, header_text};
 pub use crud::{ListPatch, Noun, Patch, routes};
 pub use health::{check as health_check, check_site as site_check};
 pub use serve::shutdown_signal;

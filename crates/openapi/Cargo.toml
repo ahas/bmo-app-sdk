@@ -1,0 +1,23 @@
+[package]
+name = "bmo-app-openapi"
+description = "The parts of an API document and of a tool's schema that are alike in every service"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+# One test target, tests/main.rs (bmo-chat's docs/conventions.md, 「Rust builds」).
+autotests = false
+
+[lib]
+test = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[dependencies]
+schemars = "1.2.3"
+serde_json = "1.0.154"
+
+[dev-dependencies]
+schemars = { version = "1.2.3", features = ["derive"] }
