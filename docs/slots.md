@@ -99,7 +99,7 @@ Every route takes `Owner-Key`. A Work is answered with the caller's `rights`.
 | `GET /works/{id}/tree` | | TreeWorks: a Work with `depth` and `rights` |
 | `POST /works/{id}/draft` | `accept`, `reason?` | Work |
 | `POST /works/{id}/split` | `children`, each as `POST /works` takes one | the bundle; 409 `split-changes-progress` |
-| `GET /works/{id}/conditions` | | `holds`, `missing`, `approvals` (`form`, `document` with `id`, `title`, `completedAt`) |
+| `GET /works/{id}/conditions` | | `holds`, `missing`, `approvals` (`form`, `document` with `id`, `title`, `completedAt`, `link`) |
 | `POST /works/{id}/conditions` | `criteriaMet?`, `approve?` or `reject?` (a line) | Work |
 | `GET /works/{id}/changes`, `/entries`, `/assignments`, `/relations`, `/record`, `/rooms`, `/comments`, `/carriers` | query `limit?` | a list, newest first; `/record` 403 for one who does not write |
 | `POST /works/{id}/entries` | `text`, `date?`, `activity?`, `flow?`, `value?`, `done?`, `minutes?`, `overtime?`, `evidence?` (`service`, `ref`, `link`), `phrase?` | 201 Entry; 409 `conditions-unmet`; 422 `not-an-activity` |
