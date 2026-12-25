@@ -1,0 +1,33 @@
+[package]
+name = "bmo-app-picture"
+description = "A picture read and redrawn: its type, its decoding, its transparency and its JPEG on white"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+# One test target, tests/main.rs (bmo-chat's docs/conventions.md, 「Rust builds」).
+autotests = false
+
+[lib]
+test = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[features]
+default = ["svg"]
+# Drawing an SVG, with the machine's fonts.
+svg = ["dep:resvg"]
+
+[dependencies]
+avif-parse = "2.1.0"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp", "tiff"] }
+rav1d = { version = "1.1.0", default-features = false, features = ["bitdepth_8", "bitdepth_16"] }
+resvg = { version = "0.48.1", optional = true }
+thiserror = "2.0.18"
+yuv = "0.8.19"
+
+[dev-dependencies]
+# The AVIF encoder, to make the picture the decoder is tried on.
+image = { version = "0.25.10", default-features = false, features = ["avif", "png"] }

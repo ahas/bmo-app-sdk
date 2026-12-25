@@ -1,0 +1,25 @@
+[package]
+name = "bmo-app-mcp"
+description = "The harness plugin's MCP server over a service's tool list, and a thin tool's failure"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+# One test target, tests/main.rs (bmo-chat's docs/conventions.md, 「Rust builds」).
+autotests = false
+
+[lib]
+test = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[dependencies]
+bmo-app-openapi = { path = "../openapi" }
+rmcp = { version = "3.5.1", default-features = false, features = ["server", "transport-io"] }
+schemars = "1.2.3"
+serde_json = "1.0.154"
+
+[dev-dependencies]
+schemars = { version = "1.2.3", features = ["derive"] }

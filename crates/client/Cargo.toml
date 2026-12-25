@@ -1,0 +1,27 @@
+[package]
+name = "bmo-app-client"
+description = "The plumbing under a published client: the error shape, the call's failures and the sending with its one retry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+# One test target, tests/main.rs (bmo-chat's docs/conventions.md, 「Rust builds」).
+autotests = false
+
+[lib]
+test = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[dependencies]
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "query", "rustls"] }
+schemars = "1.2.3"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+
+[dev-dependencies]
+axum = { version = "0.8.9", features = ["macros"] }
+schemars = { version = "1.2.3", features = ["derive"] }
+tokio = { version = "1.53.3", features = ["macros", "net", "rt-multi-thread"] }

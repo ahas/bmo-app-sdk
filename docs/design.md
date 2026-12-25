@@ -54,6 +54,12 @@ flowchart TD
   G[bmo-app-settings] --> A
   E[bmo-app-events] --> A
   O[bmo-app-openapi] --> A
+  O --> M2[bmo-app-mcp]
+  M2 --> A
+  Q[bmo-app-client] --> P
+  R[bmo-app-tool] --> A
+  I2[bmo-app-picture] --> A
+  G2[bmo-app-testing] -. tests .-> A
   C[bmo-app, the application command] --> D
   C --> N[bin/new-app.sh, the scaffold]
 ```
@@ -67,6 +73,11 @@ flowchart TD
 | `crates/settings` | The library `bmo-app-settings`: the layered read of a service's settings, its tool's env file, the env-file reader, and the tidying of what an earlier release wrote (`docs/settings.md`) |
 | `crates/events` | The library `bmo-app-events`: the window of the events a service publishes, the live tail after a number and the server-sent event (`docs/events.md`) |
 | `crates/openapi` | The library `bmo-app-openapi`: the generator of schemas, a schema made to stand on its own, and the parts of an API document's routes (`docs/openapi.md`) |
+| `crates/tool` | The library `bmo-app-tool`: the plumbing of a service's tool program, in its route form and its entry form (`docs/tool.md`) |
+| `crates/mcp` | The library `bmo-app-mcp`: the harness plugin's MCP server over a service's tool list, and a thin tool's failure (`docs/mcp.md`) |
+| `crates/client` | The library `bmo-app-client`: the error shape, the call's failures and the sending under a published client (`docs/client.md`) |
+| `crates/picture` | The library `bmo-app-picture`: a picture's type, its decoding and its redrawing (`docs/picture.md`) |
+| `crates/testing` | The library `bmo-app-testing`, for tests alone: the road checks and the stand-in account service (`docs/testing.md`) |
 | `crates/transport` | The library `bmo-app-transport`: the road under a call between units, the socket a unit answers beside its port and the client that takes it, and the one opening of a path a caller names (`docs/transport.md`). The skeleton serves through it, and a published client takes it alone, so a caller needs none of the skeleton to travel a socket |
 | `crates/app` | The unit command `bmo-app`: the `bmo app` verbs that front the scaffold and the generator from one place (`docs/app-command.md`) |
 | `templates/` | The text every application's removal script, web check and web defaults are made of |

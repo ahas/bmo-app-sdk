@@ -13,6 +13,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 - `bmo-app-settings` (`docs/settings.md`), `bmo-app-events` (`docs/events.md`) and `bmo-app-openapi`
   (`docs/openapi.md`). `bmo-app-service` reads a call's credential, and `bmo-app-attach` states a
   listener's address and reads attachment words.
+- `bmo-app-tool` (`docs/tool.md`), `bmo-app-mcp` (`docs/mcp.md`), `bmo-app-client` (`docs/client.md`),
+  `bmo-app-picture` (`docs/picture.md`) and `bmo-app-testing` (`docs/testing.md`).
 
 ### Removed
 
