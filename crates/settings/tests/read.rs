@@ -41,6 +41,11 @@ fn a_later_layer_stands_over_an_earlier_one() {
 #[test]
 fn a_data_root_named_nowhere_is_an_error() {
     assert!(data_root_of(Path::new(""), None).is_err());
+    assert!(data_root_of(Path::new(""), Some("".into())).is_err());
+    assert_eq!(
+        data_root_of(Path::new("/srv/bmo"), Some("/home/tester".into())),
+        Ok("/srv/bmo".into())
+    );
     assert_eq!(
         data_root_of(Path::new(""), Some("/home/tester".into())),
         Ok("/home/tester/.local/share/bmo/data".into())
