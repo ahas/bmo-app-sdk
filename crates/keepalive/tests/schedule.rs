@@ -138,7 +138,7 @@ fn the_margin_is_taken_off_a_lifetime_and_nothing_is_left_of_a_short_one() {
 
 #[test]
 fn a_reason_is_cut_by_the_units_a_script_counts() {
-    assert_eq!(first_units("αβγ", 2), "αβ");
+    assert_eq!(first_units("éèê", 2), "éè");
     assert_eq!(first_units("ab", 400), "ab");
     // A pair split by the cut ends as the replacement character.
     assert_eq!(first_units("a\u{1F600}", 2), "a\u{FFFD}");
