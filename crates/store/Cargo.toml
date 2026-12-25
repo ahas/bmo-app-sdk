@@ -21,4 +21,4 @@ sqlx = { version = "0.8.6", default-features = false, features = ["postgres", "r
 
 [dev-dependencies]
 bmo-app-testing = { path = "../testing", features = ["postgres"] }
-tokio = { version = "1.53.3", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "1.53.3", features = ["macros", "rt-multi-thread", "sync"] }
