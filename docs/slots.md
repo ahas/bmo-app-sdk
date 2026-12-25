@@ -24,6 +24,8 @@ place. A caller reads who fills a slot with `Slots` and calls the address under 
 | `receiver/speech` | Listening and speaking | `briefings`, `events`, `voices` (`viewer`), `syntheses` (`editor`), each on `<filler>/route:<facet>` |
 | `receiver/touch` | Keeping a conversation's cache warm | none |
 | `receiver/road` | A conversation road, named by the fill's `settings.key` | none |
+| `receiver/room-holder` | How many records name a room, asked before it is given another number; several services fill it together and each is asked | none: the filler opens the route to `service:receiver` |
+| `receiver/hearing` | Hearing a recording, a tool's entry | none: a tool states the slot in `tool.toml` |
 | `web/mail` | Sending the console's confirmation mail | none |
 | `common/page`, `common/web-read`, `common/web-search`, `common/search-engines`, `web/raster`, `web/link-preview` | Entries the tool host calls for its caller | none: a tool states the slot in `tool.toml` |
 | `common/office` | The office page a person's browser opens through the console | none |
@@ -196,7 +198,7 @@ and refuse a service token.
 | `POST /nodes` | `name`, `label?`, `role?`, then `host`, `user`, `port?`, `keyPath?`, `shell?`, or `hubAddress`, `agentName` | 201 Node |
 | `GET /nodes/{name}` | | Node |
 | `PATCH /nodes/{name}` | any of `label`, `role`, `ownership`, `account`, `host`, `user`, `port`, `keyPath`, `shell`; null clears `keyPath`, `role`, `account` | Node with `runningWork?` (`run-to-end`, `graceful-resume`, `stop`) |
-| `GET /nodes/{name}/target` | | `nodeName`, `kind`, `role?`, `shell` (`posix`, `powershell`), then `host`, `port`, `user`, `keyPath?`, `sshOptions`, `sshArgs`, or `hubId`, `hubAddress`, `hubTokenFile`, `agentName` |
+| `GET /nodes/{name}/target` | | `nodeName`, `kind`, `role?`, `shell` (`posix`, `powershell`), then `host`, `port`, `user`, `keyPath?`, `sshOptions`, `sshArgs`, or `hubId`, `hubAddress`, `hubTokenFile`, `agentName`, `hubVariables?` (`key`, `credential`, `port`, `streamPorts`: the names of the variables in the hub's settings) |
 | `POST /nodes/{name}/runs` | `account`, `command`, `shell?` (`powershell`, `wsl`, `linux`), `cwd?`, `env?`, `distro?` | `node`, `shell`, `exitCode?`, `signal?`, `stdout`, `stderr` (each the last 64 KiB), `stdoutCut`, `stderrCut` |
 | `GET /nodes/{name}/file` | query `account`, `path` | the bytes, with `Content-Length` |
 | `POST /nodes/{name}/file` | query `account`, `path`, `total`, `checksum` (sha256 hex); the bytes | `node`, `path`, `total`, `checksum` |
@@ -224,6 +226,20 @@ A Demand is `id`, `serviceName`, `count`, `rank`, `pool?` (`key`, `cards`), `car
 No route. The fill's `settings.root` is an absolute directory on the machine of whoever fills `agency/cards`,
 holding card declarations in that filler's own form. Only the declaration of the service named like the
 filling one is read from it.
+
+### receiver/room-holder
+
+`room` is the chat id. The filler opens the route with `viewer` for `service:receiver` on its own object.
+
+| Route | Request | Answer |
+|---|---|---|
+| `GET /room-holdings/{room}` | no key of a person | `rows`: how many of the filler's records name the room |
+
+### receiver/hearing
+
+A tool. It takes `path`, the absolute path of a saved voice file on the machine of the caller. Its structured
+content is `transcript` (empty where the file held no speech), `language`, `device` (`cuda`, `cpu`) and
+`duration?` (seconds, or null).
 
 ### receiver/speech
 
