@@ -5,7 +5,7 @@ fn a_listener_everywhere_states_the_loopback() {
     let address = |listening: &str| address_of(listening.parse().expect("an address"));
 
     assert_eq!(address("[::]:80"), "http://127.0.0.1:80");
-    assert_eq!(address("10.0.0.2:80"), "http://10.0.0.2:80");
+    assert_eq!(address("192.0.2.2:80"), "http://192.0.2.2:80");
 }
 
 #[test]

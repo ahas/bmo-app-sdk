@@ -53,5 +53,5 @@ fn a_service_listening_everywhere_is_called_on_the_loopback() {
 
     assert_eq!(address("0.0.0.0:80"), "http://127.0.0.1:80");
     assert_eq!(address("[::]:80"), "http://127.0.0.1:80");
-    assert_eq!(address("10.0.0.2:80"), "http://10.0.0.2:80");
+    assert_eq!(address("192.0.2.2:80"), "http://192.0.2.2:80");
 }
