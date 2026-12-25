@@ -427,6 +427,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "bmo-app-call"
+version = "0.0.0"
+dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "bmo-app-client"
 version = "0.0.0"
 dependencies = [
@@ -502,6 +513,14 @@ dependencies = [
  "resvg",
  "thiserror",
  "yuv",
+]
+
+[[package]]
+name = "bmo-app-record"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

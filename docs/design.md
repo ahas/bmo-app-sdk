@@ -51,6 +51,8 @@ flowchart TD
   S[bmo-app-service, the Rust skeleton] --> A[the application's binary]
   X[bmo-app-transport, the road between units] --> S
   S2[bmo-app-store] --> A
+  K[bmo-app-call] --> A
+  J[bmo-app-record] --> A
   X --> P[the application's published client]
   G[bmo-app-settings] --> A
   E[bmo-app-events] --> A
@@ -75,6 +77,8 @@ flowchart TD
 | `crates/events` | The library `bmo-app-events`: the window of the events a service publishes, the live tail after a number and the server-sent event (`docs/events.md`) |
 | `crates/openapi` | The library `bmo-app-openapi`: the generator of schemas, a schema made to stand on its own, and the parts of an API document's routes (`docs/openapi.md`) |
 | `crates/tool` | The library `bmo-app-tool`: the plumbing of a service's tool program, in its route form and its entry form (`docs/tool.md`) |
+| `crates/call` | The library `bmo-app-call`: one call of the tool host's protocol, what a placed program is handed, answers and asks on its sockets (`docs/call.md`) |
+| `crates/record` | The library `bmo-app-record`: a harness's record read, JSON with its order kept and the pure readings of a tool's answer and a rollout (`docs/record.md`) |
 | `crates/mcp` | The library `bmo-app-mcp`: the harness plugin's MCP server over a service's tool list, and a thin tool's failure (`docs/mcp.md`) |
 | `crates/client` | The library `bmo-app-client`: the error shape, the call's failures and the sending under a published client (`docs/client.md`) |
 | `crates/picture` | The library `bmo-app-picture`: a picture's type, its decoding and its redrawing (`docs/picture.md`) |

@@ -1,0 +1,20 @@
+[package]
+name = "bmo-app-record"
+description = "A harness's record read: JSON with its order kept, and the pure readings of a tool's answer and a thread's rollout"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+# One test target, tests/main.rs (bmo-chat's docs/conventions.md, 「Rust builds」).
+autotests = false
+
+[lib]
+test = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[dependencies]
+serde = "1.0.229"
+serde_json = "1.0.154"
