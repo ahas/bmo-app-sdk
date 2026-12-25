@@ -1,6 +1,6 @@
 [package]
 name = "bmo-app-testing"
-description = "What services' tests share: the road checks and the stand-in account service"
+description = "What services' tests share: the road checks, the stand-in account service, scratch databases and a test run alone"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -15,12 +15,24 @@ test = false
 name = "main"
 path = "tests/main.rs"
 
+[features]
+default = []
+# Scratch databases on the suite's PostgreSQL server, for a harness that has a store.
+postgres = ["dep:sqlx", "dep:url"]
+
 [dependencies]
 axum = { version = "0.8.9", features = ["macros"] }
 bmo-app-transport = { path = "../transport", features = ["serve"] }
 serde_json = "1.0.154"
+sqlx = { version = "0.8.6", default-features = false, features = ["postgres", "runtime-tokio"], optional = true }
+tempfile = "3.27.0"
+toml = "0.9.7"
+url = { version = "2.5.8", optional = true }
 tokio = { version = "1.53.3", features = ["macros", "net", "rt", "sync"] }
 
 [dev-dependencies]
+# Its own tests take the databases too.
+bmo-app-testing = { path = ".", features = ["postgres"] }
+sqlx = { version = "0.8.6", default-features = false, features = ["postgres", "runtime-tokio"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
 tokio = { version = "1.53.3", features = ["macros", "net", "rt-multi-thread"] }

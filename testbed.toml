@@ -9,6 +9,9 @@ name = "bmo-app-sdk"
 [test]
 languages = ["cargo"]
 
+# The store's and the scratch databases' own tests make their databases on the suite's server.
+[test.database]
+
 [check]
 # The English-only rule, the layout, the dependencies the manifests name, personal data, and the build profiles.
 quick = ["korean", "layout", "dependencies", "personal-data", "cargo-profile"]

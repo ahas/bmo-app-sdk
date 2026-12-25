@@ -9,3 +9,24 @@ Taken as a development dependency alone.
   declared to it, answers who may do what off them, records each question, and can be told to answer a
   status to every question asked under a caller's own key. A test may name further subjects a caller
   holds beside its own.
+- **A test run alone:** one that sets what stands for the whole process starts its own binary again on
+  that one test, and the starting process fails unless it ran and passed there.
+- **The deployment's `platform-mode` step,** run as a deployment runs it, out of the declaration a service
+  hands in: it writes `console` where the data root holds no word for the mode and keeps a written one, as
+  the service's own reading takes it.
+
+## Scratch databases
+
+Behind the feature `postgres`, which stands on the driver alone, so a harness of any store takes it.
+
+- **The server** is the one `BMO_TEST_POSTGRES` names, else the testbed's own test server; neither standing
+  fails the test.
+- **A harness names its prefixes,** its former ones beside them, and the migration that makes its template.
+  The template is made once a process; a test takes a copy of it, or a blank database, by name, and drops it
+  when done.
+- **A drop goes on a thread and runtime of its own,** so a guard can drop from inside a test. It ends this
+  role's own sessions first and forces no other role's. A harness may bound its wait, past which the drop
+  goes on behind the test.
+- **The sweep** comes before a process's first database, or behind it where the harness says so, and drops
+  what dead processes of that harness left: this role's databases, under its prefixes, whose process no
+  longer runs and that no client's session is on.

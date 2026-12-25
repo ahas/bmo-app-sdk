@@ -1,0 +1,106 @@
+//! The scratch databases: a template migrated once, its copies and blanks, the drop, and the sweep of what a
+//! dead process left.
+
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use bmo_app_testing::postgres::{Databases, FRESH, address_of, create, drop_apart, server};
+use sqlx::{Connection as _, Executor, PgConnection};
+
+static COPIED: Databases = Databases::new("sdk_copy_tmpl_", "sdk_copy_copy_");
+static SWEPT: Databases =
+    Databases::new("sdk_sweep_tmpl_", "sdk_sweep_copy_").formerly(&["sdk_former_copy_"]);
+
+async fn standing(names: &[&str]) -> Vec<String> {
+    let mut admin = server().await.expect("the server answers");
+    let mut found: Vec<String> =
+        sqlx::query_scalar("SELECT datname::text FROM pg_database WHERE datname = ANY($1)")
+            .bind(names)
+            .fetch_all(&mut admin)
+            .await
+            .expect("the databases are listed");
+
+    admin.close().await.expect("closed");
+    found.sort();
+    found
+}
+
+#[tokio::test]
+async fn a_copy_holds_what_the_migration_made_once_and_a_blank_holds_nothing() {
+    static MIGRATIONS: AtomicUsize = AtomicUsize::new(0);
+    let migrate = |name: String| async move {
+        MIGRATIONS.fetch_add(1, Ordering::SeqCst);
+        let mut db = PgConnection::connect(&address_of(&name))
+            .await
+            .expect("the template answers");
+        db.execute("CREATE TABLE made (id int)")
+            .await
+            .expect("migrated");
+        db.close().await.expect("closed");
+    };
+    let held = "SELECT to_regclass('made') IS NOT NULL";
+
+    let first = COPIED.copy(migrate).await;
+    let second = COPIED.copy(migrate).await;
+    let blank = COPIED.blank().await;
+
+    assert_eq!(MIGRATIONS.load(Ordering::SeqCst), 1);
+    for (name, holds) in [(&first, true), (&second, true), (&blank, false)] {
+        let mut db = PgConnection::connect(&address_of(name))
+            .await
+            .expect("it answers");
+        let found: bool = sqlx::query_scalar(held)
+            .fetch_one(&mut db)
+            .await
+            .expect("read");
+        assert_eq!(found, holds, "{name}");
+        db.close().await.expect("closed");
+    }
+
+    for name in [&first, &second, &blank] {
+        drop_apart(name.clone(), None).expect("dropped");
+    }
+    assert!(standing(&[&first, &second, &blank]).await.is_empty());
+}
+
+#[tokio::test]
+async fn the_sweep_drops_only_this_harness_s_databases_that_nobody_holds() {
+    // No process runs under the largest id; this one runs under its own.
+    let gone = u32::MAX;
+    let living = std::process::id();
+    let dead_copy = format!("sdk_sweep_copy_{gone}_0");
+    let dead_template = format!("sdk_sweep_tmpl_{gone}");
+    let dead_former = format!("sdk_former_copy_{gone}_0");
+    let held = format!("sdk_sweep_copy_{gone}_1");
+    let living_copy = format!("sdk_sweep_copy_{living}_{gone}");
+    let elsewhere = format!("sdk_elsewhere_copy_{gone}_0");
+    let all = [
+        &dead_copy,
+        &dead_template,
+        &dead_former,
+        &held,
+        &living_copy,
+        &elsewhere,
+    ]
+    .map(String::as_str);
+    let mut admin = server().await.expect("the server answers");
+
+    for name in all {
+        drop_apart(name.to_owned(), None).expect("cleared");
+        create(&mut admin, name, FRESH).await.expect("made");
+    }
+    admin.close().await.expect("closed");
+
+    let session = PgConnection::connect(&address_of(&held))
+        .await
+        .expect("it answers");
+    SWEPT.sweep().await;
+
+    let mut kept = vec![held.clone(), living_copy.clone(), elsewhere.clone()];
+    kept.sort();
+    assert_eq!(standing(&all).await, kept);
+
+    session.close().await.expect("closed");
+    for name in kept {
+        drop_apart(name, None).expect("dropped");
+    }
+}
