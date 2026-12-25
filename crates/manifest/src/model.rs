@@ -83,6 +83,9 @@ pub struct Manifest {
     /// The ledger of the Korean left in code files, where the korean sweep runs against it.
     #[serde(default)]
     pub korean_ledger: Option<String>,
+    /// Whether the personal-data sweep runs where no address is allowed.
+    #[serde(default)]
+    pub personal_data: bool,
     /// The addresses the personal-data rule allows, where the personal-data sweep runs.
     #[serde(default)]
     pub personal_data_allowed: Vec<String>,

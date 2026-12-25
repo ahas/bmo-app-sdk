@@ -156,7 +156,7 @@ pub(crate) fn render_check(m: &Manifest) -> String {
     if m.shared_versions.is_some() {
         quick.push("shared-versions");
     }
-    if !m.personal_data_allowed.is_empty() {
+    if m.personal_data || !m.personal_data_allowed.is_empty() {
         quick.push("personal-data");
     }
     if !quick.is_empty() {

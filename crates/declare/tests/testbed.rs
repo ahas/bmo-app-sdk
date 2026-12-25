@@ -400,3 +400,15 @@ fn deploy_step(manifest: &str, id: &str) -> Option<toml::Value> {
         .find(|step| step["id"].as_str() == Some(id))
         .cloned()
 }
+
+#[test]
+fn the_personal_data_sweep_runs_with_no_address_allowed_where_the_manifest_asks() {
+    let testbed = generated_for(
+        &WEB_MANIFEST.replacen("app = 1\n", "app = 1\npersonal_data = true\n", 1),
+        "testbed.toml",
+    );
+    let parsed: toml::Value = toml::from_str(&testbed).expect("the reading is valid TOML");
+    let quick = parsed["check"]["quick"].as_array().expect("quick sweeps");
+    assert!(quick.iter().any(|v| v.as_str() == Some("personal-data")));
+    assert!(parsed["check"].get("personal_data_allowed").is_none());
+}

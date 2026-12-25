@@ -76,6 +76,37 @@ async fn the_old_token_is_tried_once_after_401_and_403_alone() {
     assert!(!answered);
 }
 
+#[tokio::test]
+async fn a_refusal_says_who_may_and_what_next() {
+    let router = Router::new().route(
+        "/things",
+        get(|| async {
+            let refusal = r#"{"code":"not-yours","error":"Refused.","whoMay":"the owner","next":"Ask them."}"#;
+            (StatusCode::FORBIDDEN, refusal)
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("a port");
+    let url = format!("http://{}", listener.local_addr().expect("its address"));
+    tokio::spawn(async move { axum::serve(listener, router).await });
+    let service = Service {
+        name: "sample",
+        url: url.clone(),
+        bearer: "key".to_owned(),
+        old_token: None,
+    };
+
+    let answer = service
+        .call("tester", "GET", &format!("{url}/things"), Map::new())
+        .await;
+
+    assert_eq!(
+        answer,
+        Err("Refused. Who may: the owner. Next: Ask them. (not-yours)".to_owned())
+    );
+}
+
 const UNIT: Unit = Unit {
     name: "sample",
     env_file: "env/sample.env",
@@ -108,6 +139,10 @@ fn the_key_goes_first_and_the_token_stands_behind_it_only_where_it_differs() {
     assert_eq!(chosen(None, "token"), pair("token", None));
     assert!(chosen(Some(" "), "token").is_err());
     assert!(chosen(None, "").is_err());
+    let key_file = root.join("env/identity/agency.token");
+    std::fs::create_dir(&key_file).expect("a key that cannot be read");
+    let why = service(&session, &UNIT).expect_err("the token does not take its place");
+    assert!(why.contains("cannot be read"), "{why}");
     assert!(service(&Session::<()>::default(), &UNIT).is_err());
 
     std::fs::remove_dir_all(&root).expect("the scratch folder goes");

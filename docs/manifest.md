@@ -51,6 +51,7 @@ refused.
 | `base_libraries` | array | The base libraries the crate takes by a path leading outside this repository, beyond the skeleton this repository stands on; carried into the testbed's `base_libraries` check |
 | `shared_versions` | string | The repository whose root holds the shared versions the manifests and the lock hold to; its name brings the `shared-versions` sweep and the `[check.shared_versions]` table into the testbed reading |
 | `korean_ledger` | path | The ledger of the Korean left in code files; its name brings the `korean` sweep and the `korean_ledger` line |
+| `personal_data` | boolean | Whether the testbed reading carries the `personal-data` sweep with no address allowed; absent is false |
 | `personal_data_allowed` | array | The addresses the personal-data rule allows; its rows bring the `personal-data` sweep and the `personal_data_allowed` line |
 | `test_setup` | array | Lines the suite runs on a fresh tree before any unit, carried whole into the testbed's `[test] setup` |
 | `port_name` | string | The name the install declaration registers the service port under, where it is not `<name>.server` |
