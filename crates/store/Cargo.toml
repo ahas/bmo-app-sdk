@@ -1,0 +1,24 @@
+[package]
+name = "bmo-app-store"
+description = "A service's way to its PostgreSQL database: statements, pools, a plan the schema outlived, and the adoption of an earlier record of migrations"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+# One test target, tests/main.rs (bmo-chat's docs/conventions.md, 「Rust builds」).
+autotests = false
+
+[lib]
+test = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[dependencies]
+sea-orm = { version = "1.1.20", default-features = false, features = ["runtime-tokio-rustls", "sqlx-postgres"] }
+sqlx = { version = "0.8.6", default-features = false, features = ["postgres", "runtime-tokio"] }
+
+[dev-dependencies]
+bmo-app-testing = { path = "../testing", features = ["postgres"] }
+tokio = { version = "1.53.3", features = ["macros", "rt-multi-thread"] }

@@ -1,0 +1,67 @@
+//! A statement prepared before the schema moved under it.
+
+use std::cell::Cell;
+
+use bmo_app_store::sea_orm::DbErr;
+use bmo_app_store::{all, one, plan_outlived, replanned, run};
+
+use crate::support::Scratch;
+
+mod store {
+    bmo_app_store::fault!("the test's database");
+}
+
+#[tokio::test]
+async fn a_statement_whose_plan_the_schema_outlived_runs_once_more() {
+    let scratch = Scratch::with(&[
+        "CREATE TABLE held (id bigint)",
+        "INSERT INTO held VALUES (1)",
+    ])
+    .await;
+    let read = "SELECT * FROM held";
+
+    assert_eq!(all(&scratch.db, read, vec![]).await.expect("read").len(), 1);
+    run(&scratch.db, "ALTER TABLE held ADD COLUMN more text", vec![])
+        .await
+        .expect("altered");
+
+    assert_eq!(
+        all(&scratch.db, read, vec![])
+            .await
+            .expect("read again")
+            .len(),
+        1
+    );
+}
+
+#[tokio::test]
+async fn any_other_error_does_not() {
+    let scratch = Scratch::with(&[]).await;
+    let runs = Cell::new(0);
+
+    let failed = replanned(|| {
+        runs.set(runs.get() + 1);
+        scratch.db_error()
+    })
+    .await
+    .expect_err("no such table");
+
+    assert_eq!(runs.get(), 1);
+    assert!(!plan_outlived(&failed));
+    // The store's own fault says whose database stopped.
+    let fault = store::one(&scratch.db, "SELECT * FROM absent", vec![])
+        .await
+        .expect_err("no such table");
+    assert!(
+        fault.to_string().starts_with("the test's database: "),
+        "{fault}"
+    );
+}
+
+impl Scratch {
+    async fn db_error(&self) -> Result<(), DbErr> {
+        one(&self.db, "SELECT * FROM absent", vec![])
+            .await
+            .map(|_| ())
+    }
+}

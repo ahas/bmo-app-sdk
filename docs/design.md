@@ -50,6 +50,7 @@ flowchart TD
   D --> H[brain holder set]
   S[bmo-app-service, the Rust skeleton] --> A[the application's binary]
   X[bmo-app-transport, the road between units] --> S
+  S2[bmo-app-store] --> A
   X --> P[the application's published client]
   G[bmo-app-settings] --> A
   E[bmo-app-events] --> A
@@ -77,7 +78,8 @@ flowchart TD
 | `crates/mcp` | The library `bmo-app-mcp`: the harness plugin's MCP server over a service's tool list, and a thin tool's failure (`docs/mcp.md`) |
 | `crates/client` | The library `bmo-app-client`: the error shape, the call's failures and the sending under a published client (`docs/client.md`) |
 | `crates/picture` | The library `bmo-app-picture`: a picture's type, its decoding and its redrawing (`docs/picture.md`) |
-| `crates/testing` | The library `bmo-app-testing`, for tests alone: the road checks and the stand-in account service (`docs/testing.md`) |
+| `crates/store` | The library `bmo-app-store`: statements and pools on a service's database, the retry of a plan the schema outlived and the adoption of an earlier record of migrations (`docs/store.md`) |
+| `crates/testing` | The library `bmo-app-testing`, for tests alone: the road checks, the stand-in account service, scratch databases, a test run alone and the deployment-mode step check (`docs/testing.md`) |
 | `crates/transport` | The library `bmo-app-transport`: the road under a call between units, the socket a unit answers beside its port and the client that takes it, and the one opening of a path a caller names (`docs/transport.md`). The skeleton serves through it, and a published client takes it alone, so a caller needs none of the skeleton to travel a socket |
 | `crates/app` | The unit command `bmo-app`: the `bmo app` verbs that front the scaffold and the generator from one place (`docs/app-command.md`) |
 | `templates/` | The text every application's removal script, web check and web defaults are made of |
