@@ -14,16 +14,18 @@ place. A caller reads who fills a slot with `Slots` and calls the address under 
 | `common/works` | Works on a board | `person` (`act_for` on `<filler>/user:*`), `screen` (`editor` on `<filler>/screen:*`) |
 | `common/agenda` | Calendars | `source` (`editor` on `<filler>/source:?`, the asking service's name), `person` (`act_for` on `<filler>/user:*`), `screen` (`editor` on `<filler>/screen:*`) |
 | `common/research` | Research runs | `person` (`act_for` on `<filler>/user:*`), `screen` (`editor` on `<filler>/screen:*`) |
+| `common/work-board` | The board page a work is opened at, named by the fill's `settings.link` | none |
 | `common/branches` | A research run's branches | `open` (`editor` on `<filler>/branch:*`) |
 | `common/looks` | Looking at files | `look` (`editor` on `<filler>/look:*`), `upload` (`editor` on `<filler>/upload:*`) |
 | `common/person-tokens` | Access tokens of a person's account | `token` (`editor` on `<filler>/page-token:all`) and `person` (`act_for` on `<filler>/user:*`), both allowed by an administrator |
 | `agency/machines` | Machines and what runs on them | `list` (`viewer`, `editor` on `<filler>/list:nodes`), `login` (`viewer` on `<filler>/node:*`); `run` (`editor` on `<filler>/node:*`) and `person` (`act_for` on `<filler>/user:*`), both allowed by an administrator |
 | `agency/cards` | Graphics cards on demand | `demand`, `placement` (`viewer`, `editor`), `cluster` (`viewer`) |
+| `agency/card-declarations` | A service's own card declarations, named by the fill's `settings.root`, read by whoever fills `agency/cards` | none |
 | `receiver/speech` | Listening and speaking | `briefings`, `events`, `voices` (`viewer`), `syntheses` (`editor`), each on `<filler>/route:<facet>` |
 | `receiver/touch` | Keeping a conversation's cache warm | none |
 | `receiver/road` | A conversation road, named by the fill's `settings.key` | none |
 | `web/mail` | Sending the console's confirmation mail | none |
-| `common/page`, `common/web-read`, `common/web-search`, `web/raster`, `web/link-preview` | Entries the tool host calls for its caller | none: a tool states the slot in `tool.toml` |
+| `common/page`, `common/web-read`, `common/web-search`, `common/search-engines`, `web/raster`, `web/link-preview` | Entries the tool host calls for its caller | none: a tool states the slot in `tool.toml` |
 | `common/office` | The office page a person's browser opens through the console | none |
 | `common/office-files` | File facts and content behind a token per file | none |
 | `common/index-closes` | Index closing values, a tool | none |
@@ -118,7 +120,7 @@ A service writes the source named after itself.
 |---|---|---|
 | `PUT /sources/{own name}` | `name`, `color?` | 201 or 200: `id`, `name`, `color`, `hidden`, `createdAt` |
 | `PUT /sources/{own name}/schedules` | `items`, each `itemId` and the fields of one schedule | `written`, `unchanged`, `removed` |
-| `PUT /sources/{own name}/schedules/{itemId}` | `title`, `start`, `end` (local ISO), `link`, `allDay?`, `assignee?`, `company?`, `private?` | 201 or 200: `sourceId`, `itemId`, `realm`, `company`, `title`, `start`, `end`, `allDay`, `link`, `assignee`, `private`, `own`, `createdAt`, `changedAt` |
+| `PUT /sources/{own name}/schedules/{itemId}` | `title`, `start`, `end` (local ISO), `link?` (none or empty where the schedule opens nothing), `allDay?`, `assignee?`, `company?`, `private?` | 201 or 200: `sourceId`, `itemId`, `realm`, `company`, `title`, `start`, `end`, `allDay`, `link` (empty where none was written), `assignee`, `private`, `own`, `createdAt`, `changedAt` |
 | `DELETE /sources/{own name}/schedules/{itemId}` | | 204, also where none stands |
 | `POST /{realm}/events` | query `account?`, `holderName?`, `company?`; `calendarId`, `title`, `start`, `end`, `id?`, `description?`, `allDay?`, `alarm?`, `repeat?` | 201: `id`, `realm`, `company`, `calendarId`, `title`, `description`, `start`, `end`, `allDay`, `alarm`, `repeat`, `occurrence`, `creator`, `setBy`, `createdAt`, `changedAt`, `told` |
 
@@ -130,6 +132,16 @@ Exactly one of `Owner-Key` and `Owner-Unit`.
 |---|---|---|
 | `POST /research-runs` | `key` (`search`, `references`), `query`, `language?`, `asker?`, `options?`, `roomId?`, `provider?`, `model?`, `askedBy?`, `preset?`, `include?` | 202: `runId`, `key`, `query`, `asker`, `askedBy`, `roomId`, `provider`, `model`, `state`, `outcome`, `startedAt`, `finishedAt`, `documentId`, `link`, `error`, `branches`, `turns`, `narrations`, `pending` |
 | `GET /research-runs/{runId}` | | the same run |
+
+### common/work-board
+
+No route. The fill's `settings.link` is a console path or an `http` or `https` address in which `{work}` stands
+for a work's id, as `common/works` answers it.
+
+### common/search-engines
+
+A tool taking no argument. Its structured content is `engines`, each `name`, `category?`, `state`, `reason?`,
+`observed_at?` and `suspended_until?` (both epoch ms).
 
 ### common/branches
 
@@ -206,6 +218,12 @@ A Demand is `id`, `serviceName`, `count`, `rank`, `pool?` (`key`, `cards`), `car
 | `POST /placements` | `kind`, `serviceName`, `nodeName` | 201 Placement |
 | `GET /placements/{id}` | | Placement; 404 once dropped |
 | `GET /cluster` | | `master` (`version`, `startedAt`, `rulesFile`, `rulesLoadedAt?`, `rulesError?`, `readEveryMs`), `groups`, `nodes` (`name`, `role?`, `desktop`, `link`, `version?`, `rules?`, `occupants`, `cards`), `declared`, `tiers`, `services`, `placement?`, `demands`, `events` (`at`, `nodeName?`, `code`, `text`) |
+
+### agency/card-declarations
+
+No route. The fill's `settings.root` is an absolute directory on the machine of whoever fills `agency/cards`,
+holding card declarations in that filler's own form. Only the declaration of the service named like the
+filling one is read from it.
 
 ### receiver/speech
 
