@@ -65,7 +65,8 @@ Document routes take `Owner-Key` or `Owner-Unit`, not both. A Document is `id`, 
 `formKey`, `matter`, `drafter`, `draftedBy`, `unitId`, `title`, `amount`, `period` (`first`, `last`),
 `recipients`, `handlingUnitId`, `subject` (`projectId`, `title`), `attachments` (`archiveId`), `state`,
 `phase`, `handling` (`unitId`, `arrivedAt`, `handler`, `takenAt`), `deliveries` (`unitId`, `deliveredAt`),
-`number`, `archiveId`, `rounds`, `acts`, `createdAt`, `changedAt`, `submittedAt`, `completedAt`; one read
+`number`, `archiveId`, `rounds`, `acts`, `createdAt`, `changedAt`, `submittedAt`, `completedAt`, `link`
+(the console path the document is opened at); one read
 alone also carries `body`, `proposal` and each round whole (`number`, `phase`, `unitId`, `drafter`, `state`,
 `steps`, `copies`, `lineReason`, `rejection`, `submittedAt`, `endedAt`).
 
