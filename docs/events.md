@@ -13,6 +13,7 @@ rule of resuming are the service's.
 - **Following** answers the kept events after a number, then each one published from then on, in order
   and none twice; with no number it answers those published from now. A number that is gone follows
   nothing. A reader that falls behind the live channel passes over what it missed and goes on.
+- **A part of the service may subscribe** to each event published from then on, beside the streams.
 - **Stopping ends the streams:** a service closes each open stream on `stopped`.
 - **A server-sent event** carries the kind as its name, the number as its id and the whole event as its
   data.

@@ -38,4 +38,5 @@ untouched.
   `env/web-console.env` of the data root (`BMO_DATA_DIR`, else under `HOME`), every other line staying.
   The file a link names is the one written, whole and with its mode.
 - **Retired settings:** named tables and `table.key`s are taken out of a settings file, which keeps its
-  comments and its mode. The file as it was is kept beside it as `<name>.toml.before-drop`.
+  mode and every other comment; a comment standing directly above a table taken out goes with it. The
+  file as it was is kept beside it as `<name>.toml.before-drop`.

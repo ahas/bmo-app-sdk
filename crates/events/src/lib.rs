@@ -124,6 +124,11 @@ impl<A: Clone + Send + 'static> Events<A> {
         self.window().0
     }
 
+    /// A reader of the events published from now, for what follows them beside the streams.
+    pub fn subscribe(&self) -> broadcast::Receiver<Record<A>> {
+        self.live.subscribe()
+    }
+
     /// The kept events after `after` and then each one published, or those published from now where no
     /// number is named; none where `after` is gone. The stream does not end at [`Events::stop`] by
     /// itself: take it until [`Events::stopped`].
@@ -132,7 +137,7 @@ impl<A: Clone + Send + 'static> Events<A> {
         after: Option<i64>,
     ) -> Option<impl Stream<Item = Record<A>> + Send + use<A>> {
         // Subscribed before the backlog is read, so nothing published between the two is missed.
-        let live = self.live.subscribe();
+        let live = self.subscribe();
         let backlog = match after {
             Some(after) => {
                 let (kept, gone) = self.after(after);
