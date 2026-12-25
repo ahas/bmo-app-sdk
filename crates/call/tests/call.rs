@@ -1,6 +1,6 @@
 //! A call read, its answer written, and a socket asked.
 
-use bmo_app_call::{Answer, Unread, ask_line, read_handed};
+use bmo_app_call::{Answer, CallBack, Content, NonEmpty, Sockets, Unread, ask_line, read_handed};
 use serde_json::{Value, json};
 
 #[test]
@@ -54,4 +54,68 @@ async fn a_socket_that_answers_nothing_is_an_error() {
         .expect_err("nothing answered");
 
     assert!(failed.ends_with("answered nothing"), "{failed}");
+}
+
+#[test]
+fn an_empty_string_is_refused_and_any_other_is_taken_as_it_stands() {
+    assert!(serde_json::from_value::<NonEmpty>("".into()).is_err());
+    assert_eq!(
+        &*serde_json::from_value::<NonEmpty>("\u{e9}".into()).expect("taken"),
+        "\u{e9}"
+    );
+}
+
+#[test]
+fn a_picture_is_written_as_the_protocol_writes_one() {
+    let picture = Content::Image {
+        data: "AAA=".into(),
+        mime_type: "image/jpeg".into(),
+    };
+
+    assert_eq!(
+        serde_json::to_value(picture).expect("written"),
+        json!({ "type": "image", "data": "AAA=", "mimeType": "image/jpeg" }),
+    );
+}
+
+#[tokio::test]
+async fn a_claim_is_asked_on_one_line_and_answered_on_one() {
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+
+    let folder = tempfile::tempdir().expect("a scratch folder");
+    let socket = folder.path().join("callback.sock");
+    let listener = tokio::net::UnixListener::bind(&socket).expect("bound");
+    tokio::spawn(async move {
+        let (stream, _) = listener.accept().await.expect("accepted");
+        let (reading, mut writing) = stream.into_split();
+        let mut line = String::new();
+
+        BufReader::new(reading)
+            .read_line(&mut line)
+            .await
+            .expect("asked");
+        writing
+            .write_all(format!("{}\n", line.trim_end()).as_bytes())
+            .await
+            .expect("answered");
+    });
+    let sockets = Sockets {
+        callback: Some(socket),
+        ..Sockets::default()
+    };
+    let claim = CallBack::Claim {
+        address: "https://example.org".into(),
+    };
+
+    assert_eq!(
+        sockets.call_back(&claim).await.expect("answered"),
+        json!({ "kind": "claim", "address": "https://example.org" }),
+    );
+    assert!(
+        Sockets::default()
+            .call_back(&claim)
+            .await
+            .expect_err("no socket")
+            .contains("no call-back socket")
+    );
 }

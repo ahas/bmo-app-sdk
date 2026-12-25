@@ -35,6 +35,30 @@ async fn a_statement_whose_plan_the_schema_outlived_runs_once_more() {
 }
 
 #[tokio::test]
+async fn every_number_is_bound_at_its_widest() {
+    let scratch = Scratch::with(&["CREATE TABLE held (id bigint, place bigint)"]).await;
+    let insert = "INSERT INTO held VALUES ($1, $2)";
+
+    // The same text bound first with a 64-bit number and then with a narrower one.
+    run(&scratch.db, insert, vec![1_i64.into(), 1_i64.into()])
+        .await
+        .expect("written");
+    run(&scratch.db, insert, vec![1_i32.into(), 2_u16.into()])
+        .await
+        .expect("written again");
+
+    let rows = all(
+        &scratch.db,
+        "SELECT place FROM held WHERE id = $1",
+        vec![1_i8.into()],
+    )
+    .await
+    .expect("read");
+
+    assert_eq!(rows.len(), 2);
+}
+
+#[tokio::test]
 async fn any_other_error_does_not() {
     let scratch = Scratch::with(&[]).await;
     let runs = Cell::new(0);
