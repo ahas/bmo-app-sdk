@@ -53,6 +53,7 @@ flowchart TD
   S2[bmo-app-store] --> A
   K[bmo-app-call] --> A
   J[bmo-app-record] --> A
+  KA[bmo-app-keepalive] --> A
   X --> P[the application's published client]
   G[bmo-app-settings] --> A
   E[bmo-app-events] --> A
@@ -79,12 +80,13 @@ flowchart TD
 | `crates/tool` | The library `bmo-app-tool`: the plumbing of a service's tool program, in its route form and its entry form (`docs/tool.md`) |
 | `crates/call` | The library `bmo-app-call`: one call of the tool host's protocol, what a placed program is handed, answers and asks on its sockets (`docs/call.md`) |
 | `crates/record` | The library `bmo-app-record`: a harness's record read, JSON with its order kept and the pure readings of a tool's answer and a rollout (`docs/record.md`) |
+| `crates/keepalive` | The library `bmo-app-keepalive`: the keepalive schedule's rule, when a kept prefix is due a ping and in what order (`docs/keepalive.md`) |
 | `crates/mcp` | The library `bmo-app-mcp`: the harness plugin's MCP server over a service's tool list, and a thin tool's failure (`docs/mcp.md`) |
 | `crates/client` | The library `bmo-app-client`: the error shape, the call's failures and the sending under a published client (`docs/client.md`) |
 | `crates/picture` | The library `bmo-app-picture`: a picture's type, its decoding and its redrawing (`docs/picture.md`) |
 | `crates/store` | The library `bmo-app-store`: statements and pools on a service's database, the retry of a plan the schema outlived and the adoption of an earlier record of migrations (`docs/store.md`) |
 | `crates/testing` | The library `bmo-app-testing`, for tests alone: the road checks, the stand-in account service, scratch databases, a test run alone and the deployment-mode step check (`docs/testing.md`) |
-| `crates/transport` | The library `bmo-app-transport`: the road under a call between units, the socket a unit answers beside its port and the client that takes it, and the one opening of a path a caller names (`docs/transport.md`). The skeleton serves through it, and a published client takes it alone, so a caller needs none of the skeleton to travel a socket |
+| `crates/transport` | The library `bmo-app-transport`: the road under a call between units, the socket a unit answers beside its port and the client that takes it, the one opening of a path a caller names, and which addresses are the internet's (`docs/transport.md`). The skeleton serves through it, and a published client takes it alone, so a caller needs none of the skeleton to travel a socket |
 | `crates/app` | The unit command `bmo-app`: the `bmo app` verbs that front the scaffold and the generator from one place (`docs/app-command.md`) |
 | `templates/` | The text every application's removal script, web check and web defaults are made of |
 | `bin/` | The scaffold that stands a new application up, and the generator build (`README.md`) |

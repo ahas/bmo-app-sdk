@@ -135,3 +135,10 @@
 - **A kernel that answers no such opening is refused, not worked around.** Where the opening call is
   missing the end is an unsupported error; the plain open is never taken in its place, since what it
   leaves open is the whole reason for this one.
+
+## Which addresses are the internet's
+
+A unit that calls an address someone else names asks here whether it is one of the internet's: not this
+machine's loopback, not a private, link-local, shared or unspecified network, nor a multicast or
+broadcast address, an IPv4 address written as IPv6 judged as the IPv4 one. Who may name which address is
+the unit's own rule.

@@ -474,6 +474,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "bmo-app-keepalive"
+version = "0.0.0"
+
+[[package]]
 name = "bmo-app-manifest"
 version = "0.0.0"
 dependencies = [

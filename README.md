@@ -12,17 +12,17 @@ application), `docs/manifest.md` (the manifest and its readings), `docs/app-comm
 `bmo app` command), `docs/install.md` (installing), `docs/removal.md` (removing),
 `docs/service.md` (the Rust skeleton), `docs/settings.md` (settings and env files), `docs/events.md` (the event window),
 `docs/openapi.md` (the API document's parts), `docs/tool.md` (the tool program), `docs/mcp.md` (the MCP server),
-`docs/client.md` (the published client's plumbing), `docs/picture.md` (pictures), `docs/store.md` (the database), `docs/call.md` (one tool call), `docs/record.md` (a harness's record), `docs/testing.md` (shared tests), `docs/transport.md` (the road between units, and the one
+`docs/client.md` (the published client's plumbing), `docs/picture.md` (pictures), `docs/store.md` (the database), `docs/call.md` (one tool call), `docs/record.md` (a harness's record), `docs/keepalive.md` (the keepalive rule), `docs/testing.md` (shared tests), `docs/transport.md` (the road between units, and the one
 opening of a path a caller names) and `docs/web.md` (the Nuxt defaults).
 
 ## Folders
 
 | Folder | What it holds |
 |---|---|
-| `crates` | The Rust crates: `manifest`, the manifest's model every other crate reads, `service`, the library every service binary stands on with the platform's defaults, `attach`, the client of what attaches, `settings`, the layered read and the files of a machine, `events`, the window of published events, `openapi`, the parts of an API document, `tool`, a service's tool program, `mcp`, the harness plugin's server, `client`, the plumbing under a published client, `picture`, pictures read and redrawn, `testing`, what services' tests share, `store`, the way to a service's database, `call`, one call of the tool host's protocol, `record`, a harness's record read, `transport`, the road a call between units travels, `declare`, the generator that reads a manifest and writes its declarations, and `app`, the `bmo app` unit command |
+| `crates` | The Rust crates: `manifest`, the manifest's model every other crate reads, `service`, the library every service binary stands on with the platform's defaults, `attach`, the client of what attaches, `settings`, the layered read and the files of a machine, `events`, the window of published events, `openapi`, the parts of an API document, `tool`, a service's tool program, `mcp`, the harness plugin's server, `client`, the plumbing under a published client, `picture`, pictures read and redrawn, `testing`, what services' tests share, `store`, the way to a service's database, `call`, one call of the tool host's protocol, `record`, a harness's record read, `keepalive`, the keepalive schedule's rule, `transport`, the road a call between units travels, `declare`, the generator that reads a manifest and writes its declarations, and `app`, the `bmo app` unit command |
 | `templates` | The text the removal script, the web check and the web defaults are made of |
 | `bin` | The scaffold that stands a new application up and the generator's build |
-| `docs` | The base's own documents: design, manifest, install, removal, service, attach, settings, events, openapi, tool, mcp, client, picture, store, call, record, testing, transport, web |
+| `docs` | The base's own documents: design, manifest, install, removal, service, attach, settings, events, openapi, tool, mcp, client, picture, store, call, record, keepalive, testing, transport, web |
 
 ## This repository's own checks
 

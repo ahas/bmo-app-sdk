@@ -17,6 +17,8 @@
 //! a path outside that ground is refused in one sentence that tells nothing of the file. It rests on
 //! a kernel that resolves a path beneath a held folder, so it stands on Linux alone.
 //!
+//! [`public`] answers whether an address is the internet's, for a unit that calls addresses others name.
+//!
 //! The machine decides the rest, through its own settings: `BMO_SOCKET_DIR` where the sockets
 //! stand, `BMO_SOCKET_MODE` how far they are open, and `BMO_TRANSPORT=tcp` to pin a process to TCP.
 
@@ -24,6 +26,7 @@ use std::ffi::{OsStr, OsString};
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
 
+mod address;
 mod client;
 #[cfg(target_os = "linux")]
 mod ground;
@@ -33,6 +36,7 @@ mod stand;
 #[cfg(feature = "serve")]
 mod serving;
 
+pub use address::public;
 pub use client::{apply, client, path_for, socket_at};
 #[cfg(target_os = "linux")]
 pub use ground::Ground;
