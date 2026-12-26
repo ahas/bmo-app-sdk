@@ -1,6 +1,8 @@
 //! A call read, its answer written, and a socket asked.
 
-use bmo_app_call::{Answer, CallBack, Content, NonEmpty, Sockets, Unread, ask_line, read_handed};
+use bmo_app_call::{
+    Answer, Asked, CallBack, Content, NonEmpty, Sockets, Unread, ask_line, read_handed,
+};
 use serde_json::{Value, json};
 
 #[test]
@@ -26,9 +28,57 @@ fn another_protocol_and_an_unreadable_request_are_refused() {
 }
 
 #[test]
+fn each_kind_of_request_reads_as_the_host_writes_it() {
+    let read = |mut asked: Value| {
+        asked["protocol"] = json!(1);
+        asked["session"] = json!({ "holderName": "chat" });
+        asked["callback"] = json!("/run/c.sock");
+
+        read_handed::<Value>(asked.to_string().as_bytes()).expect("read")
+    };
+
+    let call = read(json!({ "kind": "call", "entry": "space/name", "arguments": { "n": 1 } }));
+    assert_eq!(call.session, json!({ "holderName": "chat" }));
+    assert_eq!(
+        call.asked,
+        Asked::Call {
+            entry: "space/name".into(),
+            arguments: json!({ "n": 1 }),
+            first_asked_at: None,
+        }
+    );
+    assert_eq!(
+        read(json!({ "kind": "call", "entry": "space/name", "first_asked_at": 7 })).asked,
+        Asked::Call {
+            entry: "space/name".into(),
+            arguments: Value::Null,
+            first_asked_at: Some(7),
+        }
+    );
+    assert_eq!(
+        read(json!({ "kind": "resources_list" })).asked,
+        Asked::ResourcesList
+    );
+    assert_eq!(
+        read(json!({ "kind": "resources_read", "uri": "space://one" })).asked,
+        Asked::ResourcesRead {
+            uri: "space://one".into()
+        }
+    );
+    assert_eq!(
+        read(json!({ "kind": "claim", "address": "https://example.org" })).asked,
+        Asked::Other
+    );
+}
+
+#[test]
 fn an_answer_without_a_structured_value_writes_none() {
     let written = |answer: Answer| serde_json::to_string(&answer).expect("written");
 
+    assert_eq!(
+        written(Answer::text("read")),
+        r#"{"content":[{"type":"text","text":"read"}],"isError":false}"#
+    );
     assert_eq!(
         written(Answer::failure("gone")),
         r#"{"content":[{"type":"text","text":"ERROR: gone"}],"isError":true}"#
