@@ -112,10 +112,11 @@ What each family adds to those readings stands in the documents that own the rea
 `docs/service.md` for the unit and the binary's shape, `docs/install.md` for the install
 declaration, `docs/web.md` for the web scaffold, and here for the testbed's steps:
 
+- **Every family** carries the `cargo-profile` sweep, since each builds a Cargo workspace.
 - A **web half** carries the site build and its placement into the release, and its project
   stands at `web/`.
-- A **console half** carries `cargo` and `bun` as its languages, the bundle's folder as its
-  one project, the bundle's build (`built = "deploy"` as a before-flip deploy step, `build` as
+- A **console half** carries the `layout` and `dependencies` sweeps, `cargo` and `bun` as its
+  languages, the bundle's folder as its one project, the bundle's build (`built = "deploy"` as a before-flip deploy step, `build` as
   a build-time pair that names the release's place through `release_out`), the optional
   typecheck step, the reach probe, the publication of the release's app declaration, and the
   tool's env, placement and registration steps.

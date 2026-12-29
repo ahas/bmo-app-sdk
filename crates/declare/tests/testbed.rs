@@ -26,6 +26,8 @@ fn a_web_manifest_reads_the_platforms_own_declaration() {
         parsed["check"]["base_libraries"][0].as_str(),
         Some("bmo-app-service")
     );
+    let quick = parsed["check"]["quick"].as_array().expect("quick sweeps");
+    assert!(quick.iter().any(|v| v.as_str() == Some("cargo-profile")));
     assert_eq!(parsed["build"]["binaries"][0].as_str(), Some("qa-widget"));
     assert_eq!(parsed["deploy"]["link"].as_str(), Some("deploy"));
     assert_eq!(

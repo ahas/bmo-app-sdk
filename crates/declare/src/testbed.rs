@@ -151,21 +151,21 @@ pub(crate) fn render_check(m: &Manifest) -> String {
         quick.push("korean");
     }
     if matches!(m.family(), Family::Console(_)) {
-        quick.extend(["layout", "dependencies", "cargo-profile"]);
+        quick.extend(["layout", "dependencies"]);
     }
+    // Every family builds a Cargo workspace.
+    quick.push("cargo-profile");
     if m.shared_versions.is_some() {
         quick.push("shared-versions");
     }
     if m.personal_data || !m.personal_data_allowed.is_empty() {
         quick.push("personal-data");
     }
-    if !quick.is_empty() {
-        let _ = write!(
-            out,
-            "# The sweeps that read the tree before anything runs.\nquick = [{}]\n",
-            quoted_list(quick)
-        );
-    }
+    let _ = write!(
+        out,
+        "# The sweeps that read the tree before anything runs.\nquick = [{}]\n",
+        quoted_list(quick)
+    );
     if !m.personal_data_allowed.is_empty() {
         let _ = write!(
             out,
