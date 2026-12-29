@@ -21,7 +21,7 @@ bmo-app-manifest = { path = "../manifest" }
 # The calls a deployment step makes of the account service.
 bmo-app-attach = { path = "../attach" }
 bmo-chain = { path = "../../../chat/chain" }
-tokio = { version = "1.53.3", features = ["macros", "rt", "time"] }
+tokio = { workspace = true }
 
 [dev-dependencies]
 toml = "0.9.7"

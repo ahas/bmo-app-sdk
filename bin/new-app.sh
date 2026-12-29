@@ -67,7 +67,7 @@ else
   SERVICE_PATH="$SDK_ABS/crates/service"
 fi
 
-printf 'app = 1\nname = "%s"\ndescription = "%s"\nenv_prefix = "%s"\ndeploy_root = "~/.local/share/%s"\ndata_root = "~/.local/share/%s-data"\nservice_port = %s\n' \
+printf 'app = 1\nname = "%s"\ndescription = "%s"\nenv_prefix = "%s"\ndeploy_root = "~/.local/share/%s"\ndata_root = "~/.local/share/%s-data"\nservice_port = %s\nshared_versions = "bmo-chat"\n' \
   "$NAME" "$DESCRIPTION" "$PREFIX" "$NAME" "$NAME" "$PORT" >"$TARGET/bmo-app.toml"
 if [ -n "$PUBLIC_URL" ]; then
   printf 'public_url = "%s"\n\n[web]\npages_port = %s\ndev_port = %s\n' \
@@ -86,11 +86,11 @@ publish = false
 [dependencies]
 # The shared service skeleton: the answers, the serving loop, the health check.
 bmo-app-service = { path = "$SERVICE_PATH" }
-axum = "0.8.9"
+axum = { version = "0.8.9", features = ["macros", "multipart", "ws"] }
 clap = { version = "4.6.7", features = ["derive", "env"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
-tokio = { version = "1.53.3", features = ["macros", "net", "rt-multi-thread", "signal"] }
+tokio = { version = "1.53.3", features = ["fs", "io-std", "io-util", "macros", "net", "process", "rt", "rt-multi-thread", "signal", "sync", "test-util", "time"] }
 EOF
 
 cat >"$TARGET/src/main.rs" <<EOF
@@ -182,3 +182,4 @@ git -C "$TARGET_ABS" add -A
 git -C "$TARGET_ABS" commit -q -m "chore: stand up $NAME from bmo-app-sdk"
 
 echo "new-app: $TARGET stands with its declarations and its first commit; its first steps are the SDK README's."
+echo "new-app: run 'bmo-testbed shared-versions take' in it to bring its manifest and lock to the shared versions."

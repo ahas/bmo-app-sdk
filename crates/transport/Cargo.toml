@@ -35,9 +35,9 @@ serve = [
 ]
 
 [dependencies]
-axum = { version = "0.8.9", optional = true }
-reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
-tokio = { version = "1.53.3", features = ["net"] }
+axum = { workspace = true, optional = true }
+reqwest = { workspace = true }
+tokio = { workspace = true }
 
 # The opening of a path beneath a held folder rests on the kernel's own call, `openat2` with its
 # resolve flags, and on the folder calls the walk down to the file is made of.
@@ -46,5 +46,5 @@ libc = "0.2.191"
 
 [dev-dependencies]
 # Answering a router over both roads, to see which one a call took.
-axum = { version = "0.8.9", features = ["macros"] }
-tokio = { version = "1.53.3", features = ["macros", "net", "rt-multi-thread", "time"] }
+axum = { workspace = true }
+tokio = { workspace = true }
