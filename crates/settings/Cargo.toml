@@ -19,7 +19,7 @@ path = "tests/main.rs"
 config = { version = "0.15", default-features = false, features = ["toml"] }
 serde = "1.0.229"
 # Editing a settings file with its comments kept.
-toml_edit = { version = "0.22.27", default-features = false, features = ["parse", "display"] }
+toml_edit = { version = "0.25.17", default-features = false, features = ["parse", "display"] }
 
 [dev-dependencies]
 serde = { version = "1.0.229", features = ["derive"] }

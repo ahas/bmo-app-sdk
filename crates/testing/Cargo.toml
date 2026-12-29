@@ -26,7 +26,7 @@ bmo-app-transport = { path = "../transport", features = ["serve"] }
 serde_json = "1.0.154"
 sqlx = { version = "0.8.6", default-features = false, features = ["postgres", "runtime-tokio"], optional = true }
 tempfile = "3.27.0"
-toml = "0.9.7"
+toml = "1.2.3"
 url = { version = "2.5.8", optional = true }
 tokio = { workspace = true }
 
