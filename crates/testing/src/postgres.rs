@@ -1,10 +1,15 @@
 //! Databases of a test's own on the suite's PostgreSQL server (`docs/testing.md`).
 
+use std::any::Any;
 use std::future::Future;
+use std::panic::{self, AssertUnwindSafe};
 use std::path::Path;
+use std::pin::Pin;
 use std::str::FromStr;
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
+use std::task::Poll;
 use std::time::Duration;
 
 use sqlx::postgres::{PgConnectOptions, PgConnection};
@@ -16,6 +21,10 @@ pub const FRESH: &str = "template0 ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C'";
 
 // How many times a drop ends the database's sessions and tries again before it gives up.
 const DROP_ATTEMPTS: usize = 3;
+
+// How many times a process tries to prepare its template, and the rest before each try after a failure.
+const PREPARE_ATTEMPTS: u32 = 5;
+const PREPARE_REST: Duration = Duration::from_millis(500);
 
 /// The suite's PostgreSQL server: the one `BMO_TEST_POSTGRES` names, and the testbed's own test server
 /// where it names none. Panics where neither is there.
@@ -161,6 +170,8 @@ pub struct Databases {
     sweeps_behind: bool,
     copies: AtomicU32,
     made: OnceCell<String>,
+    failures: AtomicU32,
+    first_failure: OnceLock<String>,
     swept: OnceCell<()>,
 }
 
@@ -175,6 +186,8 @@ impl Databases {
             sweeps_behind: false,
             copies: AtomicU32::new(0),
             made: OnceCell::const_new(),
+            failures: AtomicU32::new(0),
+            first_failure: OnceLock::new(),
             swept: OnceCell::const_new(),
         }
     }
@@ -192,24 +205,67 @@ impl Databases {
         self
     }
 
-    /// The name of a new copy of this process's template, which `migrate` is handed by name the first time,
-    /// to make it what every copy holds and to close what it opened.
+    /// The name of a new copy of this process's template, which `migrate` is handed by name until it has
+    /// once succeeded, to make it what every copy holds and to close what it opened. Panics where the
+    /// template cannot be prepared, saying the first failure's reason.
     pub async fn copy<Migrated: Future<Output = ()>>(
         &'static self,
         migrate: impl FnOnce(String) -> Migrated,
     ) -> String {
         let template = self
             .made
-            .get_or_init(|| async {
-                self.swept().await;
-                let name = format!("{}{}", self.template, std::process::id());
-                made(&name, FRESH).await;
-                migrate(name.clone()).await;
-                name
-            })
-            .await;
+            .get_or_try_init(|| self.prepare(migrate))
+            .await
+            .unwrap_or_else(|failure| panic!("{failure}"));
 
         self.next(&format!("\"{template}\"")).await
+    }
+
+    // One try at the template, run by one caller at a time.
+    async fn prepare<Migrated: Future<Output = ()>>(
+        &'static self,
+        migrate: impl FnOnce(String) -> Migrated,
+    ) -> Result<String, String> {
+        let name = format!("{}{}", self.template, std::process::id());
+        let failures = self.failures.load(Ordering::SeqCst);
+
+        if failures >= PREPARE_ATTEMPTS {
+            return Err(format!(
+                "the template {name} is given up after {failures} failures; the first: {}",
+                self.first_failure.wait()
+            ));
+        }
+
+        self.swept().await;
+
+        if failures > 0 {
+            tokio::time::sleep(PREPARE_REST).await;
+        }
+
+        let prepared = caught(Box::pin(async {
+            let mut admin = server().await.expect("the test server answers");
+            drop_database(&mut admin, &name)
+                .await
+                .expect("what an earlier try left is dropped");
+            admin.close().await.expect("the server connection closes");
+
+            made(&name, FRESH).await;
+            migrate(name.clone()).await;
+        }))
+        .await;
+
+        let Err(reason) = prepared else {
+            return Ok(name);
+        };
+        let first = self.first_failure.get_or_init(|| reason.clone());
+
+        self.failures.fetch_add(1, Ordering::SeqCst);
+
+        Err(if *first == reason {
+            format!("the template {name} is not prepared: {reason}")
+        } else {
+            format!("the template {name} is not prepared: {reason}; the first failure: {first}")
+        })
     }
 
     /// The name of a new database with nothing in it, not even a migration's record.
@@ -302,6 +358,25 @@ impl Databases {
         count.parse::<u32>().ok()?;
         process.parse().ok()
     }
+}
+
+// What `work` panicked with, where it did.
+async fn caught(mut work: Pin<Box<impl Future<Output = ()>>>) -> Result<(), String> {
+    std::future::poll_fn(move |context| {
+        panic::catch_unwind(AssertUnwindSafe(|| work.as_mut().poll(context))).map_or_else(
+            |payload| Poll::Ready(Err(said(payload.as_ref()))),
+            |polled| polled.map(Ok),
+        )
+    })
+    .await
+}
+
+fn said(payload: &(dyn Any + Send)) -> String {
+    payload
+        .downcast_ref::<&str>()
+        .map(|said| (*said).to_owned())
+        .or_else(|| payload.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "a panic that says nothing".to_owned())
 }
 
 async fn made(database: &str, template: &str) {

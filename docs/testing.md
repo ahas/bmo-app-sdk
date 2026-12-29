@@ -24,6 +24,9 @@ Behind the feature `postgres`, which stands on the driver alone, so a harness of
 - **A harness names its prefixes,** its former ones beside them, and the migration that makes its template.
   The template is made once a process; a test takes a copy of it, or a blank database, by name, and drops it
   when done.
+- **A preparation of the template that fails** fails only the test that ran it: the next test drops what was
+  left and makes it anew. After a set number of failures no further try is made and a copy fails at once. A
+  failure from the preparation always says the first failure's reason.
 - **A drop goes on a thread and runtime of its own,** so a guard can drop from inside a test. It ends this
   role's own sessions first and forces no other role's. A harness may bound its wait, past which the drop
   goes on behind the test.

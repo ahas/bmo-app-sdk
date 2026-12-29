@@ -34,6 +34,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ### Changes
 
+- A scratch template whose preparation fails in `bmo-app-testing` is dropped and made anew by the next
+  test, a set number of times, and every failure from it says the first reason.
 - No value stands in for one that is missing: the `app` command refuses a register no variable
   names (`BMO_TESTBED_CHECKOUTS`, `BMO_DATA_DIR`, `HOME`) instead of reading a relative path,
   and leaves a manifest whose `~/` checkout no `HOME` resolves unread; the generator's readings

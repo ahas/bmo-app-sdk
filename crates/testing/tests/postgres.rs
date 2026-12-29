@@ -1,6 +1,7 @@
 //! The scratch databases: a template migrated once, its copies and blanks, the drop, and the sweep of what a
 //! dead process left.
 
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use bmo_app_testing::postgres::{Databases, FRESH, address_of, create, drop_apart, server};
@@ -9,6 +10,8 @@ use sqlx::{Connection as _, Executor, PgConnection};
 static COPIED: Databases = Databases::new("sdk_copy_tmpl_", "sdk_copy_copy_");
 static SWEPT: Databases =
     Databases::new("sdk_sweep_tmpl_", "sdk_sweep_copy_").formerly(&["sdk_former_copy_"]);
+static REMADE: Databases = Databases::new("sdk_remade_tmpl_", "sdk_remade_copy_");
+static BROKEN: Databases = Databases::new("sdk_broken_tmpl_", "sdk_broken_copy_");
 
 async fn standing(names: &[&str]) -> Vec<String> {
     let mut admin = server().await.expect("the server answers");
@@ -103,4 +106,74 @@ async fn the_sweep_drops_only_this_harness_s_databases_that_nobody_holds() {
     for name in kept {
         drop_apart(name, None).expect("dropped");
     }
+}
+
+async fn failure(copy: impl Future<Output = String> + Send + 'static) -> String {
+    let panic = tokio::spawn(copy)
+        .await
+        .expect_err("the copy fails")
+        .into_panic();
+
+    *panic.downcast::<String>().expect("the failure says why")
+}
+
+// The rest between tries passes on the paused clock.
+#[tokio::test(start_paused = true)]
+async fn a_preparation_that_failed_midway_is_made_anew_by_the_next_copy() {
+    static HELD: Mutex<Option<PgConnection>> = Mutex::new(None);
+
+    failure(REMADE.copy(|name| async move {
+        let mut db = PgConnection::connect(&address_of(&name))
+            .await
+            .expect("the template answers");
+        db.execute("CREATE TABLE halfway (id int)")
+            .await
+            .expect("made");
+        *HELD.lock().expect("held") = Some(db);
+        panic!("the migration stops midway");
+    }))
+    .await;
+
+    let copy = REMADE
+        .copy(|name| async move {
+            let mut db = PgConnection::connect(&address_of(&name))
+                .await
+                .expect("the template answers");
+            db.execute("CREATE TABLE made (id int)")
+                .await
+                .expect("migrated");
+            db.close().await.expect("closed");
+        })
+        .await;
+
+    let mut db = PgConnection::connect(&address_of(&copy))
+        .await
+        .expect("it answers");
+    let found: (bool, bool) = sqlx::query_as(
+        "SELECT to_regclass('made') IS NOT NULL, to_regclass('halfway') IS NOT NULL",
+    )
+    .fetch_one(&mut db)
+    .await
+    .expect("read");
+    assert_eq!(found, (true, false));
+
+    db.close().await.expect("closed");
+    drop_apart(copy, None).expect("dropped");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_template_that_cannot_be_prepared_fails_every_copy_with_the_first_reason() {
+    static TRIES: AtomicUsize = AtomicUsize::new(0);
+
+    for _ in 0..7 {
+        let said = failure(BROKEN.copy(|_| async {
+            let attempt = TRIES.fetch_add(1, Ordering::SeqCst);
+            panic!("broken migration, attempt {attempt}");
+        }))
+        .await;
+
+        assert!(said.contains("broken migration, attempt 0"), "{said}");
+    }
+
+    assert_eq!(TRIES.load(Ordering::SeqCst), 5);
 }
