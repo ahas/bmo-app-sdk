@@ -89,6 +89,9 @@ pub struct Manifest {
     /// The addresses the personal-data rule allows, where the personal-data sweep runs.
     #[serde(default)]
     pub personal_data_allowed: Vec<String>,
+    /// The application's own line rules, into the testbed's `rules` sweep.
+    #[serde(default)]
+    pub check_rule: Vec<CheckRule>,
     /// Lines the suite runs on a fresh tree before any unit.
     #[serde(default)]
     pub test_setup: Vec<String>,
@@ -122,6 +125,18 @@ pub struct Manifest {
     /// `settle = "settle-settings"`. Where none is named no settings are settled.
     #[serde(default)]
     pub settle: Option<String>,
+}
+
+/// One rule the testbed's `rules` sweep refuses a line by.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CheckRule {
+    pub id: String,
+    pub files: Vec<String>,
+    #[serde(default)]
+    pub except: Vec<String>,
+    pub line: String,
+    pub why: String,
 }
 
 /// The web app half of an application: a page server beside the service.

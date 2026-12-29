@@ -7,6 +7,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ### Added
 
+- `bmo-app.toml` takes `[[check_rule]]`, written into the testbed reading as the `rules` sweep
+  (`docs/manifest.md`).
 - `bmo-app-store` (`docs/store.md`), `bmo-app-call` (`docs/call.md`), `bmo-app-record`
   (`docs/record.md`) and `bmo-app-keepalive` (`docs/keepalive.md`). `bmo-app-transport` tells which
   addresses are the internet's, `bmo-app-openapi` writes query parameters with null dropped, and

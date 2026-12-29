@@ -161,6 +161,9 @@ pub(crate) fn render_check(m: &Manifest) -> String {
     if m.personal_data || !m.personal_data_allowed.is_empty() {
         quick.push("personal-data");
     }
+    if !m.check_rule.is_empty() {
+        quick.push("rules");
+    }
     let _ = write!(
         out,
         "# The sweeps that read the tree before anything runs.\nquick = [{}]\n",
@@ -187,6 +190,27 @@ pub(crate) fn render_check(m: &Manifest) -> String {
         "# The base library the service crate takes by a path beside this checkout.\nbase_libraries = [{}]\n",
         quoted_list(libraries)
     );
+    for rule in &m.check_rule {
+        let _ = write!(
+            out,
+            "\n[[check.rule]]\nid = {}\nfiles = [{}]\n",
+            quote(&rule.id),
+            quoted_list(rule.files.iter().map(String::as_str))
+        );
+        if !rule.except.is_empty() {
+            let _ = writeln!(
+                out,
+                "except = [{}]",
+                quoted_list(rule.except.iter().map(String::as_str))
+            );
+        }
+        let _ = writeln!(
+            out,
+            "line = {}\nwhy = {}",
+            quote(&rule.line),
+            quote(&rule.why)
+        );
+    }
     if let Some(repository) = &m.shared_versions {
         let _ = write!(
             out,

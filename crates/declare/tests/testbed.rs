@@ -414,3 +414,27 @@ fn the_personal_data_sweep_runs_with_no_address_allowed_where_the_manifest_asks(
     assert!(quick.iter().any(|v| v.as_str() == Some("personal-data")));
     assert!(parsed["check"].get("personal_data_allowed").is_none());
 }
+
+#[test]
+fn a_manifests_line_rules_reach_the_testbeds_rules_sweep_word_for_word() {
+    let rule = r#"
+[[check_rule]]
+id = "no-marker"
+files = ["**/en.json"]
+line = '\x{41}|(^|[^\p{Latin}])"x"($|y)'
+why = "Say it the other way."
+"#;
+    let testbed = generated_for(&format!("{WEB_MANIFEST}{rule}"), "testbed.toml");
+    let parsed: toml::Value = toml::from_str(&testbed).expect("the reading is valid TOML");
+    let quick = parsed["check"]["quick"].as_array().expect("quick sweeps");
+    assert!(quick.iter().any(|v| v.as_str() == Some("rules")));
+    let written = &parsed["check"]["rule"][0];
+    assert_eq!(
+        written["line"].as_str(),
+        Some(r#"\x{41}|(^|[^\p{Latin}])"x"($|y)"#)
+    );
+    assert_eq!(written["files"][0].as_str(), Some("**/en.json"));
+    assert!(written.get("except").is_none());
+    let without = generated("testbed.toml");
+    assert!(!without.contains("check.rule") && !without.contains("\"rules\""));
+}

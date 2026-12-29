@@ -53,6 +53,7 @@ refused.
 | `korean_ledger` | path | The ledger of the Korean left in code files; its name brings the `korean` sweep and the `korean_ledger` line |
 | `personal_data` | boolean | Whether the testbed reading carries the `personal-data` sweep with no address allowed; absent is false |
 | `personal_data_allowed` | array | The addresses the personal-data rule allows; its rows bring the `personal-data` sweep and the `personal_data_allowed` line |
+| `[[check_rule]]` | table | A line rule of the application's own: `id`, `files`, `line`, `why` and, where paths are left out, `except`, as the testbed's `[[check.rule]]` reads them; its rows bring the `rules` sweep and one `[[check.rule]]` table each into the testbed reading |
 | `test_setup` | array | Lines the suite runs on a fresh tree before any unit, carried whole into the testbed's `[test] setup` |
 | `port_name` | string | The name the install declaration registers the service port under, where it is not `<name>.server` |
 | `namespace` | string | The namespace the application's objects stand in at the account service, in the small alphabet; it names the key the `identity` step makes, `name` where none |
