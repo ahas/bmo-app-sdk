@@ -109,6 +109,29 @@ fn a_skill_whose_file_stands_nowhere_is_named_when_the_readings_are_checked() {
 }
 
 #[test]
+fn a_prompt_piece_with_no_words_is_named_when_the_readings_are_checked() {
+    let scratch = Scratch::new("prompt");
+    let root = scratch.path();
+    let manifest = root.join("bmo-app.toml");
+    let piece = "[[prompt]]\nkey = \"widget.tags\"\nline = \"chat\"\npart = \"tags\"\nfile = \"guidance/tags.md\"\n";
+    std::fs::write(&manifest, format!("{WEB_MANIFEST}\n{piece}")).expect("the manifest written");
+    let named = || match check_readings(&manifest) {
+        Check::OutOfStep(off) => off
+            .iter()
+            .any(|line| line.starts_with("prompt widget.tags:")),
+        other => panic!("the readings are unwritten, said {other:?}"),
+    };
+    assert!(named(), "a file that stands nowhere");
+
+    std::fs::create_dir_all(root.join("deploy/guidance")).unwrap();
+    std::fs::write(root.join("deploy/guidance/tags.md"), "\n").unwrap();
+    assert!(named(), "a blank file");
+
+    std::fs::write(root.join("deploy/guidance/tags.md"), "[job]: a job.\n").unwrap();
+    assert!(!named());
+}
+
+#[test]
 fn a_named_store_manifest_that_stands_nowhere_is_refused_when_the_readings_are_checked() {
     let scratch = Scratch::new("extension");
     let root = scratch.path();

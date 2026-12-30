@@ -66,6 +66,20 @@ fn the_holder_line_is_rendered_into_the_set_the_brain_declares() {
 }
 
 #[test]
+fn prompt_pieces_are_copied_into_the_holder_set_as_the_manifest_states_them() {
+    let manifest = format!(
+        "{WEB_MANIFEST}\n[[prompt]]\nkey = \"widget.tags\"\nline = \"chat\"\npart = \"tags\"\norder = 10\nwhen = [\"talk-apart\", \"talk-beside\"]\nroles = [\"coder\"]\nfile = \"guidance/tags.md\"\n\
+         \n[[prompt]]\nkey = \"widget.close\"\nline = \"worker\"\npart = \"ending\"\nfile = \"guidance/close.md\"\n"
+    );
+    let holder: toml::Table = generated_for(&manifest, "deploy/brain-holder.toml")
+        .parse()
+        .expect("the holder set is TOML");
+
+    let stated: toml::Table = manifest.parse().expect("the manifest is TOML");
+    assert_eq!(holder["prompt"], stated["prompt"]);
+}
+
+#[test]
 fn a_console_manifest_reads_the_familys_own_testbed() {
     let testbed = generated_for(CONSOLE_MANIFEST, "testbed.toml");
     let parsed: toml::Value = toml::from_str(&testbed).expect("the reading is valid TOML");

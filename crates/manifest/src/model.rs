@@ -65,6 +65,9 @@ pub struct Manifest {
     /// The service's holder line in every agent's brain: one row at most, under its `holder`.
     #[serde(default)]
     pub memory: Vec<Memory>,
+    /// The service's pieces of the agents' prompts, held by its `holder`.
+    #[serde(default)]
+    pub prompt: Vec<Prompt>,
     /// The release a person's machine runs, packed as an artifact, where the application ships one.
     #[serde(default)]
     pub artifact: Option<Artifact>,
@@ -110,7 +113,7 @@ pub struct Manifest {
     /// the checkout register.
     #[serde(default)]
     pub checkout: Option<String>,
-    /// The key its brain holder set is held by: the set, rendered from its `[[memory]]` into
+    /// The key its brain holder set is held by: the set, rendered from its `[[memory]]` and `[[prompt]]` into
     /// `deploy/brain-holder.toml`, is declared at every deployment and withdrawn on removal.
     #[serde(default)]
     pub holder: Option<String>,
@@ -368,6 +371,66 @@ pub struct Memory {
     /// The row's importance, the brain's default where none is named.
     #[serde(default)]
     pub importance: Option<i64>,
+}
+
+/// The launch line a piece of prompt text goes into.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum PromptLine {
+    Chat,
+    Worker,
+}
+
+impl PromptLine {
+    /// The word the brain files the line under.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Chat => "chat",
+            Self::Worker => "worker",
+        }
+    }
+}
+
+/// A moment a piece is held to: the part a session takes in a live talk.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum PromptWhen {
+    TalkApart,
+    TalkWorking,
+    TalkBeside,
+}
+
+impl PromptWhen {
+    /// The word the brain files the moment under.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::TalkApart => "talk-apart",
+            Self::TalkWorking => "talk-working",
+            Self::TalkBeside => "talk-beside",
+        }
+    }
+}
+
+/// One piece of the service's prompt text, its words in a file of their own.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Prompt {
+    /// The piece's key, `<holder>.<word>`.
+    pub key: String,
+    pub line: PromptLine,
+    /// The place in the line's prompt the piece stands at, in the composer's words.
+    pub part: String,
+    /// Where it stands among the pieces of one place, lowest first.
+    #[serde(default)]
+    pub order: Option<i64>,
+    /// The moments it is held to; every moment where none is named.
+    #[serde(default)]
+    pub when: Vec<PromptWhen>,
+    /// The roles it is held to; every role where none is named.
+    #[serde(default)]
+    pub roles: Vec<String>,
+    /// Where the words stand, from the holder set's folder.
+    pub file: String,
 }
 
 /// The branch running work takes when a change meets it: the one the application declares for its own

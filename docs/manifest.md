@@ -58,11 +58,12 @@ refused.
 | `port_name` | string | The name the install declaration registers the service port under, where it is not `<name>.server` |
 | `namespace` | string | The namespace the application's objects stand in at the account service, in the small alphabet; it names the key the `identity` step makes, `name` where none |
 | `data_folder` | string | The folder under the data root holding this application's own data, where the data root is the machine's shared one: removal takes that folder and never the root |
-| `holder` | string | The key the service's brain holder set is held by, its `held_by`, in the small alphabet; it holds the one `[[memory]]` row, and the generator writes the set into `deploy/brain-holder.toml`, declared with the brain's `holder declare` once the service is up at every deployment and withdrawn with `holder withdraw` on removal |
+| `holder` | string | The key the service's brain holder set is held by, its `held_by`, in the small alphabet; it holds the one `[[memory]]` row and the `[[prompt]]` pieces, and the generator writes the set into `deploy/brain-holder.toml`, declared with the brain's `holder declare` once the service is up at every deployment and withdrawn with `holder withdraw` on removal |
 | `extension` | string | The store manifest that stands the service as a built-in extension, `bmo-extension.toml`, the one name it holds beside this manifest (「The store manifest」 below) |
 | `checkout` | path | Where the repository's checkout stands on the machine; removal takes that line out of the machine's checkout register |
 | `[[skill]]` | table | A skill of the service's, `name` and `dir` (「The holder line and the skills」 below) |
 | `[[memory]]` | table | The service's holder line, `key`, `type`, `text`, `situations`, `matters`, `always` and `importance` (「The holder line and the skills」 below) |
+| `[[prompt]]` | table | A piece of the service's prompt text, `key`, `line`, `part`, `file` and, where given, `order`, `when` and `roles` (「Pieces of prompt text」 below) |
 | `[artifact]` | table | The release a person's machine runs, packed whole on the building machine (bmo-testbed's `docs/artifacts.md`): `keep`, the release's folders and files kept beside the binaries, and `runtimes`, the runtimes it carries (「An artifact」 below) |
 | `settle` | string | The words of the application's own binary that bring the deployed settings an earlier install wrote to what the release reads, such as keys a later release reads that the install's settings text gained since; run from the release as a before-flip deploy step at every deployment, its failure stopping the flip. None where none is named |
 | `[attach]` | table | What the service tells the account service it offers (`docs/attach.md`): `name`, a table by language with `en`; `icon`; and `[[attach.links]]`, each a `kind`, its `name` by language, its `icon` and `tab` |
@@ -102,7 +103,7 @@ manifest; every file says at its head what manifest it was generated from.
 |---|---|
 | `testbed.toml` | The testbed's declaration for the application: its languages and projects, the static checks, the build's binaries and steps, the deploy roots, unit glob, health verb, console probe, and the family's deploy and build steps |
 | `install.toml` | The install declaration: the programs it needs, its ports, the manifest's inputs, tokens, settings and lines, its skills, its restart line |
-| `deploy/brain-holder.toml` | The holder set, where a `holder` stands: its key and its one row, as the brain's `holder declare` reads it |
+| `deploy/brain-holder.toml` | The holder set, where a `holder` stands: its key, its one row and its prompt pieces, as the brain's `holder declare` reads it |
 | `deploy/<name>.service` | The service's user unit, marked as the one the deployment stops, restarts and waits on |
 | `deploy/<name>-pages.service` | The page server's unit, marked to be restarted just before it, where a web app stands |
 | `scripts/remove.sh` | The application's removal, the way `docs/removal.md` states it |
@@ -183,6 +184,22 @@ same change, and the change check catches one left behind.
   into `deploy/brain-holder.toml`, the deployment's holder step declares it once the service is
   up, and the removal script withdraws it before the service goes (`docs/removal.md`). The
   install declaration carries the skills, so the install knows what the service brings.
+
+## Pieces of prompt text
+
+- **What agents are told in their prompts about a service is the service's own,** standing only
+  where the service does: one `[[prompt]]` table a piece, held by the manifest's `holder` and
+  declared and withdrawn with its line. The generator writes each table into the holder set as
+  the manifest states it; where a piece stands and what bounds it are the brain's
+  (bmo-brain's `docs/boundary-api.md`, 「Pieces of prompt text」).
+- A piece's `key` is the holder's own, `<holder>.<word>`, named once. `line` is `chat` or
+  `worker`; `part`, in the small alphabet, is the place in that line's prompt; `order` places it
+  among the pieces of one place; `when` (`talk-apart`, `talk-working`, `talk-beside`) and `roles`
+  hold it to those moments and roles, every one where none is named.
+- `file` holds the piece's words. It is read from the folder of the holder set, `deploy/`, so
+  `guidance/x.md` is the repository's `deploy/guidance/x.md`; a path leading out of that folder
+  is refused, and so is a file that is blank or does not stand, when the readings are checked or
+  written.
 
 ## The store manifest
 

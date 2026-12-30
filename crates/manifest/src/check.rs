@@ -1,6 +1,7 @@
 //! Reading a manifest and refusing one that does not hold together.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Component, Path};
 
 use crate::*;
 
@@ -179,15 +180,16 @@ impl Manifest {
         Ok(())
     }
 
-    // The holder line: one row under the holder's own key, saying a situation and what to do in it, and a holder
-    // that holds a line.
+    // The holder set: one row under the holder's own key, saying a situation and what to do in it, a holder
+    // that holds a line, and its pieces of prompt text.
     fn check_holder(&self) -> Result<(), String> {
         let Some(holder) = &self.holder else {
-            if self.memory.is_empty() {
+            if self.memory.is_empty() && self.prompt.is_empty() {
                 return Ok(());
             }
             return Err(
-                "a [[memory]] row is held by the service's holder, and no holder is named".into(),
+                "a [[memory]] row or a [[prompt]] piece is held by the service's holder, and no holder is named"
+                    .into(),
             );
         };
         if !small_alphabet(holder) {
@@ -201,7 +203,7 @@ impl Manifest {
                 self.memory.len()
             ));
         };
-        if !memory.key.starts_with(&format!("{holder}.")) || memory.key.len() <= holder.len() + 1 {
+        if !own_key(holder, &memory.key) {
             return Err(format!(
                 "memory key {:?} is not the holder's own, {holder}.<word>",
                 memory.key
@@ -217,8 +219,45 @@ impl Manifest {
                 memory.key
             ));
         }
+        self.check_prompts(holder)
+    }
+
+    // Each piece under a key of the holder's own, at a named place, its words in a file inside the set's folder.
+    fn check_prompts(&self, holder: &str) -> Result<(), String> {
+        let mut keys = BTreeSet::new();
+        for prompt in &self.prompt {
+            let key = &prompt.key;
+            if !own_key(holder, key) || !keys.insert(key) {
+                return Err(format!(
+                    "prompt key {key:?} is not the holder's own, {holder}.<word>, named once"
+                ));
+            }
+            if !small_alphabet(&prompt.part)
+                || !prompt.roles.iter().all(|role| small_alphabet(role))
+            {
+                return Err(format!(
+                    "prompt {key} names its part and roles in the small alphabet"
+                ));
+            }
+            let inside = Path::new(&prompt.file)
+                .components()
+                .all(|part| matches!(part, Component::Normal(_) | Component::CurDir));
+            if prompt.file.trim().is_empty() || !inside {
+                return Err(format!(
+                    "prompt {key}: file {:?} is no path inside the holder set's folder",
+                    prompt.file
+                ));
+            }
+        }
         Ok(())
     }
+}
+
+// Whether a key is `<holder>.<word>`.
+fn own_key(holder: &str, key: &str) -> bool {
+    key.strip_prefix(holder)
+        .and_then(|rest| rest.strip_prefix('.'))
+        .is_some_and(|word| !word.is_empty())
 }
 
 // A name by language holds English and no empty word, and the icon stands.

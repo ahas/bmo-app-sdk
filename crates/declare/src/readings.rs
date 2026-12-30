@@ -43,6 +43,7 @@ pub fn check_readings(path: &Path) -> Check {
     let root = beside(path);
     let mut off = missing_extension(&manifest, &root);
     off.extend(missing_skills(&manifest, &root));
+    off.extend(missing_prompt_files(&manifest, &root));
     for file in render(&manifest) {
         match std::fs::read_to_string(root.join(&file.path)) {
             Ok(current) if current == file.content => {}
@@ -66,6 +67,7 @@ pub fn write_readings(path: &Path) -> Writing {
     let root = beside(path);
     let mut refused = missing_extension(&manifest, &root);
     refused.extend(missing_skills(&manifest, &root));
+    refused.extend(missing_prompt_files(&manifest, &root));
     for file in render(&manifest) {
         let target = root.join(&file.path);
         if let Some(parent) = target.parent()
@@ -140,6 +142,25 @@ fn missing_skills(manifest: &Manifest, root: &Path) -> Vec<String> {
             format!(
                 "skill {}: {}/{SKILL_FILE} stands nowhere",
                 skill.name, skill.dir
+            )
+        })
+        .collect()
+}
+
+// Every prompt piece whose words stand nowhere or are blank, which the brain would refuse at deployment.
+fn missing_prompt_files(manifest: &Manifest, root: &Path) -> Vec<String> {
+    let folder = root.join(HOLDER_FILE).with_file_name("");
+    manifest
+        .prompt
+        .iter()
+        .filter(|prompt| {
+            std::fs::read_to_string(folder.join(&prompt.file))
+                .map_or(true, |words| words.trim().is_empty())
+        })
+        .map(|prompt| {
+            format!(
+                "prompt {}: deploy/{} stands nowhere or is blank",
+                prompt.key, prompt.file
             )
         })
         .collect()

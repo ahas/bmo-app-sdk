@@ -4,6 +4,13 @@ use bmo_app_declare::Manifest;
 
 use crate::support::{CONSOLE_MANIFEST, WEB_MANIFEST, console_with};
 
+// The web manifest with one prompt piece of the named key, part and file.
+fn prompted(key: &str, part: &str, file: &str) -> String {
+    format!(
+        "{WEB_MANIFEST}\n[[prompt]]\nkey = {key:?}\nline = \"chat\"\npart = {part:?}\nfile = {file:?}\n"
+    )
+}
+
 #[test]
 fn a_manifest_that_does_not_hold_together_is_refused_naming_why() {
     let web = |from: &str, to: &str| WEB_MANIFEST.replace(from, to);
@@ -74,6 +81,23 @@ fn a_manifest_that_does_not_hold_together_is_refused_naming_why() {
                 "situations = [\" \"]",
             ),
             "one of them is empty",
+        ),
+        (
+            prompted("gadget.tags", "tags", "tags.md"),
+            "the holder's own",
+        ),
+        (
+            prompted("widget.tags", "Two Words", "tags.md"),
+            "small alphabet",
+        ),
+        (prompted("widget.tags", "tags", "../tags.md"), "inside"),
+        (prompted("widget.tags", "tags", "/tags.md"), "inside"),
+        (
+            format!(
+                "{}\n[[prompt]]\nkey = \"qa-console.tags\"\nline = \"chat\"\npart = \"tags\"\nfile = \"tags.md\"\n",
+                console_with("")
+            ),
+            "no holder is named",
         ),
         (
             web("dir = \"skills/widget-usage\"", "dir = \"docs/widget\""),

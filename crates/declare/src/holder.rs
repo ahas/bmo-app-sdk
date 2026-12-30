@@ -8,7 +8,7 @@ use crate::*;
 /// The file a holder's set stands in, in the repository and in every release.
 pub const HOLDER_FILE: &str = "deploy/brain-holder.toml";
 
-/// The holder set, where the manifest names a holder: its key and its one row.
+/// The holder set, where the manifest names a holder: its key, its one row and its prompt pieces.
 pub(crate) fn render_holder(m: &Manifest) -> Option<String> {
     let holder = m.holder.as_deref()?;
     let mut out = format!(
@@ -40,6 +40,26 @@ pub(crate) fn render_holder(m: &Manifest) -> Option<String> {
         if let Some(importance) = memory.importance {
             let _ = writeln!(out, "importance = {importance}");
         }
+    }
+    for prompt in &m.prompt {
+        let _ = write!(
+            out,
+            "\n[[prompt]]\nkey = {}\nline = {}\npart = {}\n",
+            quote(&prompt.key),
+            quote(prompt.line.word()),
+            quote(&prompt.part)
+        );
+        if let Some(order) = prompt.order {
+            let _ = writeln!(out, "order = {order}");
+        }
+        let when: Vec<String> = prompt.when.iter().map(|when| quote(when.word())).collect();
+        let roles: Vec<String> = prompt.roles.iter().map(|role| quote(role)).collect();
+        for (name, words) in [("when", when), ("roles", roles)] {
+            if !words.is_empty() {
+                let _ = writeln!(out, "{name} = [{}]", words.join(", "));
+            }
+        }
+        let _ = writeln!(out, "file = {}", quote(&prompt.file));
     }
     Some(out)
 }
