@@ -4,7 +4,9 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use bmo_app_testing::postgres::{Databases, FRESH, address_of, create, drop_apart, server};
+use bmo_app_testing::postgres::{
+    Databases, FRESH, Holder, Refusals, Statement, address_of, create, drop_apart, holders, server,
+};
 use sqlx::{Connection as _, Executor, PgConnection};
 
 static COPIED: Databases = Databases::new("sdk_copy_tmpl_", "sdk_copy_copy_");
@@ -176,4 +178,67 @@ async fn a_template_that_cannot_be_prepared_fails_every_copy_with_the_first_reas
     }
 
     assert_eq!(TRIES.load(Ordering::SeqCst), 5);
+}
+
+// Whether a fourth refusal with the same holders is still tried again.
+fn waited_for(statement: Statement, holders: &[Holder]) -> bool {
+    let mut refusals = Refusals::new(statement);
+
+    (0..4).all(|_| refusals.take(sqlx::Error::PoolClosed, holders).is_ok())
+}
+
+#[test]
+fn only_holders_that_leave_by_themselves_are_waited_for() {
+    // An autovacuum worker as a role without the right to read statistics sees it.
+    let worker = || Holder::default();
+    let ours = || Holder {
+        role: Some("suite".to_owned()),
+        own: true,
+        ..Holder::default()
+    };
+    let foreign = || Holder {
+        role: Some("another".to_owned()),
+        ..Holder::default()
+    };
+
+    for statement in [Statement::Copy, Statement::Drop] {
+        assert!(waited_for(statement, &[worker()]), "{statement:?}");
+        assert!(!waited_for(statement, &[foreign()]), "{statement:?}");
+        assert!(
+            !waited_for(statement, &[worker(), foreign()]),
+            "{statement:?}"
+        );
+        assert!(!waited_for(statement, &[]), "{statement:?}");
+    }
+    assert!(waited_for(Statement::Drop, &[ours(), worker()]));
+    assert!(!waited_for(Statement::Copy, &[ours()]));
+}
+
+#[tokio::test]
+async fn a_session_on_a_database_is_found_by_the_template_clause_that_names_it() {
+    static HELD: Databases = Databases::new("sdk_held_tmpl_", "sdk_held_copy_");
+
+    let name = HELD.blank().await;
+    let mut session = PgConnection::connect(&address_of(&name))
+        .await
+        .expect("it answers");
+    let pid: i32 = sqlx::query_scalar("SELECT pg_backend_pid()")
+        .fetch_one(&mut session)
+        .await
+        .expect("read");
+    let mut admin = server().await.expect("the server answers");
+
+    for clause in [format!("\"{name}\""), format!("{name} ENCODING 'UTF8'")] {
+        let found = holders(&mut admin, &clause).await.expect("read");
+
+        // An autovacuum worker may be there as well.
+        assert!(
+            found.iter().any(|holder| holder.pid == pid && holder.own),
+            "{found:?}"
+        );
+    }
+
+    admin.close().await.expect("closed");
+    session.close().await.expect("closed");
+    drop_apart(name, None).expect("dropped");
 }

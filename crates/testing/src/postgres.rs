@@ -1,6 +1,8 @@
 //! Databases of a test's own on the suite's PostgreSQL server (`docs/testing.md`).
 
 use std::any::Any;
+use std::borrow::Cow;
+use std::fmt;
 use std::future::Future;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::Path;
@@ -10,8 +12,9 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::task::Poll;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use sqlx::error::{DatabaseError, ErrorKind};
 use sqlx::postgres::{PgConnectOptions, PgConnection};
 use sqlx::{Connection as _, Executor};
 use tokio::sync::OnceCell;
@@ -19,8 +22,12 @@ use tokio::sync::OnceCell;
 /// What a database holding nothing is made from, as the `TEMPLATE` clause of [`create`].
 pub const FRESH: &str = "template0 ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C'";
 
-// How many times a drop ends the database's sessions and tries again before it gives up.
-const DROP_ATTEMPTS: usize = 3;
+// How many refusals that nothing is sure to lift a drop or a copy takes before it gives up.
+const ATTEMPTS: usize = 3;
+// How long holders that leave by themselves are waited for, meant only for one that never does.
+const HELD_LIMIT: Duration = Duration::from_secs(120);
+// PostgreSQL's `object_in_use`.
+const IN_USE: &str = "55006";
 
 // How many times a process tries to prepare its template, and the rest before each try after a failure.
 const PREPARE_ATTEMPTS: u32 = 5;
@@ -66,23 +73,38 @@ pub async fn server() -> Result<PgConnection, sqlx::Error> {
 }
 
 /// Makes `database` from `template`, what follows `TEMPLATE` in the statement: a quoted name, or [`FRESH`].
+/// Server processes on the template are waited out.
 pub async fn create(
     admin: &mut PgConnection,
     database: &str,
     template: &str,
 ) -> Result<(), sqlx::Error> {
-    admin
-        .execute(format!("CREATE DATABASE \"{database}\" TEMPLATE {template}").as_str())
-        .await
-        .map(|_| ())
+    let statement = format!("CREATE DATABASE \"{database}\" TEMPLATE {template}");
+    let mut refusals = Refusals::new(Statement::Copy);
+
+    loop {
+        let Err(error) = admin.execute(statement.as_str()).await else {
+            return Ok(());
+        };
+
+        if !in_use(&error) {
+            return Err(error);
+        }
+
+        let holders = holders(admin, template).await?;
+        refusals.take(error, &holders)?;
+    }
 }
 
 /// Drops `database`. This role's own sessions on it are ended first, since a drop that forces every session
 /// off needs the right to end other roles' processes, an autovacuum worker's among them, which the suite's
 /// role need not hold; the plain drop then stops an autovacuum worker itself and waits for the ended
-/// sessions to leave. A session that opened between the two is ended on the next attempt.
+/// sessions to leave. A session that opened between the two is ended on the next attempt, and what has not
+/// left yet is waited out.
 pub async fn drop_database(admin: &mut PgConnection, database: &str) -> Result<(), sqlx::Error> {
-    let mut attempt = 1;
+    let statement = format!("DROP DATABASE IF EXISTS \"{database}\"");
+    let quoted = format!("\"{database}\"");
+    let mut refusals = Refusals::new(Statement::Drop);
 
     loop {
         sqlx::query(
@@ -93,14 +115,192 @@ pub async fn drop_database(admin: &mut PgConnection, database: &str) -> Result<(
         .execute(&mut *admin)
         .await?;
 
-        match admin
-            .execute(format!("DROP DATABASE IF EXISTS \"{database}\"").as_str())
-            .await
-        {
-            Ok(_) => return Ok(()),
-            Err(error) if attempt == DROP_ATTEMPTS => return Err(error),
-            Err(_) => attempt += 1,
+        let Err(error) = admin.execute(statement.as_str()).await else {
+            return Ok(());
+        };
+        let holders = if in_use(&error) {
+            holders(admin, &quoted).await?
+        } else {
+            Vec::new()
+        };
+        refusals.take(error, &holders)?;
+    }
+}
+
+/// A session on a database, as far as `pg_stat_activity` shows it to this role.
+#[derive(Debug, Default)]
+pub struct Holder {
+    pub pid: i32,
+    /// Absent for a server process.
+    pub role: Option<String>,
+    /// Whether `role` is the one asking.
+    pub own: bool,
+    pub kind: Option<String>,
+    pub state: Option<String>,
+    pub wait_type: Option<String>,
+    pub wait: Option<String>,
+}
+
+impl Holder {
+    fn leaves_before(&self, statement: Statement) -> bool {
+        // Only a drop has told this role's sessions to end.
+        self.role.is_none() || (self.own && statement == Statement::Drop)
+    }
+}
+
+impl fmt::Display for Holder {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let shown =
+            |value: &Option<String>| value.clone().unwrap_or_else(|| "not shown".to_owned());
+
+        write!(
+            out,
+            "process {} (role {}, kind {}, state {}, wait {}/{})",
+            self.pid,
+            self.role.as_deref().unwrap_or("none"),
+            shown(&self.kind),
+            shown(&self.state),
+            shown(&self.wait_type),
+            shown(&self.wait),
+        )
+    }
+}
+
+/// The sessions on the database `template` begins with, a quoted name or a [`FRESH`]-style clause.
+pub async fn holders(admin: &mut PgConnection, template: &str) -> Result<Vec<Holder>, sqlx::Error> {
+    let rows: Vec<HolderRow> = sqlx::query_as(
+        "SELECT pid, usename::text, COALESCE(usename = current_user, false), \
+         backend_type, state, wait_event_type, wait_event FROM pg_stat_activity \
+         WHERE datname = (parse_ident($1, false))[1] AND pid <> pg_backend_pid()",
+    )
+    .bind(template)
+    .fetch_all(admin)
+    .await?;
+
+    Ok(rows
+        .into_iter()
+        .map(|(pid, role, own, kind, state, wait_type, wait)| Holder {
+            pid,
+            role,
+            own,
+            kind,
+            state,
+            wait_type,
+            wait,
+        })
+        .collect())
+}
+
+type HolderRow = (
+    i32,
+    Option<String>,
+    bool,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+);
+
+/// What the server refused while somebody was on the database.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Statement {
+    Copy,
+    Drop,
+}
+
+/// The refusals one statement has met, and whether it is tried again.
+pub struct Refusals {
+    statement: Statement,
+    since: Instant,
+    unsure: usize,
+}
+
+impl Refusals {
+    pub fn new(statement: Statement) -> Self {
+        Self {
+            statement,
+            since: Instant::now(),
+            unsure: 0,
         }
+    }
+
+    /// Takes one refusal with the sessions then found on the database: `Ok` to try again, else the error
+    /// to give up with. An empty list may be a holder that has just left, or one that is no session.
+    pub fn take(&mut self, error: sqlx::Error, holders: &[Holder]) -> Result<(), sqlx::Error> {
+        let leaving = !holders.is_empty()
+            && holders
+                .iter()
+                .all(|holder| holder.leaves_before(self.statement));
+
+        if !leaving {
+            self.unsure += 1;
+        }
+
+        if self.unsure < ATTEMPTS && self.since.elapsed() < HELD_LIMIT {
+            return Ok(());
+        }
+
+        Err(naming(error, holders))
+    }
+}
+
+fn in_use(error: &sqlx::Error) -> bool {
+    error
+        .as_database_error()
+        .and_then(DatabaseError::code)
+        .is_some_and(|code| code == IN_USE)
+}
+
+// `error` with its holders named after the server's own words; its code stays readable.
+fn naming(error: sqlx::Error, holders: &[Holder]) -> sqlx::Error {
+    match error {
+        sqlx::Error::Database(source) if !holders.is_empty() => {
+            let named: Vec<String> = holders.iter().map(Holder::to_string).collect();
+            let message = format!("{}; held by {}", source.message(), named.join(", "));
+
+            sqlx::Error::Database(Box::new(Held { message, source }))
+        }
+        error => error,
+    }
+}
+
+#[derive(Debug)]
+struct Held {
+    message: String,
+    source: Box<dyn DatabaseError>,
+}
+
+impl fmt::Display for Held {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for Held {}
+
+impl DatabaseError for Held {
+    fn message(&self) -> &str {
+        &self.message
+    }
+
+    fn code(&self) -> Option<Cow<'_, str>> {
+        self.source.code()
+    }
+
+    fn kind(&self) -> ErrorKind {
+        self.source.kind()
+    }
+
+    fn as_error(&self) -> &(dyn std::error::Error + Send + Sync + 'static) {
+        self
+    }
+
+    fn as_error_mut(&mut self) -> &mut (dyn std::error::Error + Send + Sync + 'static) {
+        self
+    }
+
+    fn into_error(self: Box<Self>) -> Box<dyn std::error::Error + Send + Sync + 'static> {
+        self
     }
 }
 

@@ -30,6 +30,11 @@ Behind the feature `postgres`, which stands on the driver alone, so a harness of
 - **A drop goes on a thread and runtime of its own,** so a guard can drop from inside a test. It ends this
   role's own sessions first and forces no other role's. A harness may bound its wait, past which the drop
   goes on behind the test.
+- **A database somebody is on** can be neither dropped nor copied, so both read who is there. A server
+  process, an autovacuum worker among them, and a session of this role that the drop has ended leave by
+  themselves and are waited for, up to a limit meant only for one that never does. Another role's session,
+  and this role's own session on a template being copied, fail the call after a few tries. The failure names
+  each holder's process, kind, state and wait, as far as the server shows them to this role.
 - **The sweep** comes before a process's first database, or behind it where the harness says so, and drops
   what dead processes of that harness left: this role's databases, under its prefixes, whose process no
   longer runs and that no client's session is on.
