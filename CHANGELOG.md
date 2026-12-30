@@ -7,6 +7,7 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ### Added
 
+- `bmo-app-testing` holds a port nobody answers (`HeldPort`, `docs/testing.md`).
 - `bmo-app.toml` takes `[[check_rule]]`, written into the testbed reading as the `rules` sweep
   (`docs/manifest.md`).
 - `bmo-app-store` (`docs/store.md`), `bmo-app-call` (`docs/call.md`), `bmo-app-record`

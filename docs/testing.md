@@ -9,11 +9,25 @@ Taken as a development dependency alone.
   declared to it, answers who may do what off them, records each question, and can be told to answer a
   status to every question asked under a caller's own key. A test may name further subjects a caller
   holds beside its own.
+- **A held port,** as below.
 - **A test run alone:** one that sets what stands for the whole process starts its own binary again on
   that one test, and the starting process fails unless it ran and passed there.
 - **The deployment's `platform-mode` step,** run as a deployment runs it, out of the declaration a service
   hands in: it writes `console` where the data root holds no word for the mode and keeps a written one, as
   the service's own reading takes it.
+
+## A port nobody answers
+
+A held port is bound and never listened on, on the loopback the test names, IPv4 or IPv6, and stays held
+until the test process ends. A connection to it is refused at once, and no bind that asks for any free port
+is given its number. It serves three cases:
+
+- an address that only refuses;
+- a number a test or its child process opens later;
+- an address a stopped server leaves behind: the server is opened on the held address, which refuses again
+  once it is closed.
+
+Opening it takes a bind with SO_REUSEADDR.
 
 ## Scratch databases
 
