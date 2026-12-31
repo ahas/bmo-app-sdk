@@ -33,7 +33,7 @@ async fn only_an_address_that_may_be_encrypted_reads_the_certificates() {
     for plain in [
         "http://localhost:1/",
         "http://[::1]:1/",
-        "http://192.168.0.9/",
+        "http://192.0.2.9/",
     ] {
         assert!(client(plain).is_ok(), "{plain}");
     }
