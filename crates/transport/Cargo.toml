@@ -19,6 +19,10 @@ path = "tests/main.rs"
 name = "pinned"
 path = "tests/pinned/main.rs"
 
+[[test]]
+name = "certificates"
+path = "tests/certificates/main.rs"
+
 [features]
 default = []
 # Answering a router on both roads, for a service's own serving loop. A caller that only calls needs

@@ -23,9 +23,8 @@ pub async fn check_site(health_url: &str) -> Result<(), BoxError> {
 }
 
 async fn asked(url: &str) -> Result<(), BoxError> {
-    let client = reqwest::Client::builder()
-        .timeout(REQUEST_TIMEOUT)
-        .build()?;
+    let builder = reqwest::Client::builder().timeout(REQUEST_TIMEOUT);
+    let client = bmo_app_transport::without_certificates(builder, url).build()?;
     client.get(url).send().await?.error_for_status()?;
     Ok(())
 }

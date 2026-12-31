@@ -37,7 +37,7 @@ mod stand;
 mod serving;
 
 pub use address::public;
-pub use client::{apply, client, path_for, socket_at};
+pub use client::{apply, client, path_for, socket_at, without_certificates};
 #[cfg(target_os = "linux")]
 pub use ground::Ground;
 #[cfg(feature = "serve")]

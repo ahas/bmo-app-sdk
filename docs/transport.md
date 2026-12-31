@@ -63,6 +63,10 @@
   call of that client travels the socket; every other URL travels TCP. The URL, its scheme, its
   host and its port are sent as they were, so the unit at the other end cannot tell which road a
   call came by, and its routes, its refusals and its logs say nothing of it.
+- **No certificate is read for an address that asks for none.** On an `http://` address whose host
+  is `localhost` or an address that is not the internet's, the client is built without the
+  machine's certificates. An `https://` address, a named `http://` host and an internet address
+  keep them, so their checks stand, a redirect's included.
 - **The road is chosen when the client is built,** and a client is cheap to build. A caller that
   stands before the unit it calls, or that cannot enter its folder, takes TCP and keeps it until
   the client is built again; a caller built per call, per session or per request needs nothing for

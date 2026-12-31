@@ -4,9 +4,11 @@
 
 use std::path::{Path, PathBuf};
 
+use std::net::IpAddr;
+
 use reqwest::ClientBuilder;
 
-use crate::{folder, loopback_port, path_in};
+use crate::{folder, loopback_port, path_in, public};
 
 /// A client for calls to one unit's documented address. Where that address names this machine's own
 /// loopback port and a socket answers beside it here, every call of the client travels the socket;
@@ -24,10 +26,38 @@ pub fn client(url: &str) -> reqwest::Result<reqwest::Client> {
 /// after them or not at all. On a target that stands no socket the builder is handed back as it
 /// stands, and the address carries the calls.
 pub fn apply(builder: ClientBuilder, url: &str) -> ClientBuilder {
+    let builder = without_certificates(builder, url);
     match socket_at(url) {
         Some(socket) => over_socket(builder, socket),
         None => builder,
     }
+}
+
+/// Leaves the machine's certificates unread on a client whose address no certificate is asked for:
+/// `http://` to `localhost` or to an address that is not the internet's. Every other address keeps
+/// them.
+pub fn without_certificates(builder: ClientBuilder, url: &str) -> ClientBuilder {
+    if unencrypted_here(url) {
+        builder.tls_certs_only([])
+    } else {
+        builder
+    }
+}
+
+// A named host is not taken: a proxy in front of it may redirect to `https://`.
+fn unencrypted_here(url: &str) -> bool {
+    let Ok(address) = reqwest::Url::parse(url) else {
+        return false;
+    };
+    let Some(host) = address.host_str() else {
+        return false;
+    };
+    let host = host.trim_start_matches('[').trim_end_matches(']');
+    let near = match host.parse::<IpAddr>() {
+        Ok(machine) => !public(machine),
+        Err(_) => host.eq_ignore_ascii_case("localhost"),
+    };
+    address.scheme() == "http" && near
 }
 
 /// Sends a client's calls over the socket standing at this path.
