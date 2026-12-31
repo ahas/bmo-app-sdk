@@ -1,6 +1,6 @@
 [package]
 name = "bmo-app-testing"
-description = "What services' tests share: the road checks, the stand-in account service, scratch databases and a test run alone"
+description = "What services' tests share: the road checks, the stand-in account service, scratch databases, a held port and a test run alone"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
