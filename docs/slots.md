@@ -21,7 +21,7 @@ place. A caller reads who fills a slot with `Slots` and calls the address under 
 | `agency/machines` | Machines and what runs on them | `list` (`viewer`, `editor` on `<filler>/list:nodes`), `login` (`viewer` on `<filler>/node:*`); `run` (`editor` on `<filler>/node:*`) and `person` (`act_for` on `<filler>/user:*`), both allowed by an administrator |
 | `agency/cards` | Graphics cards on demand | `demand`, `placement` (`viewer`, `editor`), `cluster` (`viewer`) |
 | `agency/card-declarations` | A service's own card declarations, named by the fill's `settings.root`, read by whoever fills `agency/cards` | none |
-| `receiver/speech` | Listening and speaking | `briefings`, `events`, `voices` (`viewer`), `syntheses` (`editor`), each on `<filler>/route:<facet>` |
+| `receiver/speech` | Listening and speaking | `briefings`, `events`, `voices` (`viewer`), `syntheses` (`editor`), each on `<filler>/route:<facet>`, `events` on `<filler>/route:live-talks` too |
 | `receiver/touch` | Keeping a conversation's cache warm | none |
 | `receiver/road` | A conversation road, named by the fill's `settings.key` | none |
 | `receiver/room-holder` | How many records name a room, asked before it is given another number; several services fill it together and each is asked | none: the filler opens the route to `service:receiver` |
@@ -249,7 +249,8 @@ A Synthesis is `id`, `voiceName`, `text`, `spoken?`, `emotion`, `key?`, `askedBy
 
 | Route | Request | Answer |
 |---|---|---|
-| `GET /events` | query `after?` or `Last-Event-ID`, `kinds?`, `limit?` with `Accept: application/json` | a stream or a page; each `id`, `kind`, `at`, `data`. Briefing kinds: `briefing.created`, `.sounding`, `.ended`, `.changed` carry the briefing, `briefings.stopped` carries `chatId?`, `kind?`, `briefingIds` |
+| `GET /events` | query `after?` or `Last-Event-ID`, `kinds?`, `limit?` with `Accept: application/json` | a stream or a page; each `id`, `kind`, `at`, `data`. Briefing kinds: `briefing.created`, `.sounding`, `.ended`, `.changed` carry the briefing, `briefings.stopped` carries `chatId?`, `kind?`, `briefingIds`. Live talk kinds: `briefing.heard` carries `briefing`, `phase` (`playing`, `paused`, `ended`), `placeMs`, `placedAt`; `live-talk.opened` and `.closed` carry `talk`, `account?`, `agents` |
+| `GET /live-talks` | | `at`, `talks` (each `talk`, `account?`, `agents`), `lines` (the last `briefing.heard` of each line not ended); on the `events` facet |
 | `GET /voices` | query `after?`, `limit?` | `name`, `language`, `checkpoint`, `engine`, `served`, `emotions`, `changedAt`, by name |
 | `POST /syntheses` | `voiceName`, `text`, `spoken?`, `language?`, `emotion?`, `style?`, `seed?`, `key?`, `askedBy?` | 201 Synthesis, 200 the one `key` names |
 | `GET /syntheses/{id}` | | Synthesis |
